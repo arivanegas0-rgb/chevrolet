@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BDC Ventas 707</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f3f4f6; --surface:#ffffff; --surface2:#f1f3f6; --ink:#18212c; --muted:#5b6876; --line:#dce1e7;
+  --brand:#1d3557; --brand-ink:#ffffff; --accent:#c99a2e; --accent-soft:#f6ecd4;
+  --good:#257a4a; --good-soft:#e2f2e8; --warn:#9a6511; --warn-soft:#fbefd8; --bad:#b4372b; --bad-soft:#f9e1de;
+  --info:#285f9e; --info-soft:#e1ecf8; --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px -6px rgba(16,24,40,.12);
+  --r:10px; --font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0f141a; --surface:#171e27; --surface2:#1e2731; --ink:#e7ecf1; --muted:#9aa7b4; --line:#2b3642;
+    --brand:#9bb9e3; --brand-ink:#0f141a; --accent:#e0b850; --accent-soft:#3a3120;
+    --good:#6fcf97; --good-soft:#1d3327; --warn:#e8b45a; --warn-soft:#3a2f1c; --bad:#f08a7e; --bad-soft:#3d2220;
+    --info:#86b4ec; --info-soft:#1d2c3f; --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0f141a; --surface:#171e27; --surface2:#1e2731; --ink:#e7ecf1; --muted:#9aa7b4; --line:#2b3642;
+  --brand:#9bb9e3; --brand-ink:#0f141a; --accent:#e0b850; --accent-soft:#3a3120;
+  --good:#6fcf97; --good-soft:#1d3327; --warn:#e8b45a; --warn-soft:#3a2f1c; --bad:#f08a7e; --bad-soft:#3d2220;
+  --info:#86b4ec; --info-soft:#1d2c3f; --shadow:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+h1,h2,h3{margin:0;line-height:1.25}
+h2{font-size:1.35rem} h3{font-size:1.05rem}
+p{margin:.3em 0}
+a{color:var(--info)}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+.top{position:sticky;top:0;z-index:10;background:var(--brand);color:var(--brand-ink)}
+.top .bar{max-width:1280px;margin:0 auto;padding:10px 16px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.brand .dot{width:10px;height:10px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
+.brand small{font-weight:400;opacity:.8}
+nav.tabs{max-width:1280px;margin:0 auto;padding:6px 16px 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{color:inherit;text-decoration:none;padding:8px 12px;border-radius:8px 8px 0 0;white-space:nowrap;opacity:.85;font-size:.93rem}
+nav.tabs a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
+nav.tabs .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--accent);color:#1b1404;font-size:.72rem;font-weight:700;text-align:center}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;min-width:0}
+.card + .card{margin-top:14px}
+.card h3{margin-bottom:8px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--shadow);text-align:left;font:inherit;color:inherit;cursor:default}
+button.kpi{cursor:pointer}
+button.kpi:hover{border-color:var(--info)}
+.kpi .v{font-size:1.7rem;font-weight:700;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:.84rem}
+.kpi .s{font-size:.78rem;margin-top:2px}
+.kpi.bad .v{color:var(--bad)} .kpi.warn .v{color:var(--warn)} .kpi.good .v{color:var(--good)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .grow{flex:1 1 180px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0;max-width:100%}
+textarea{width:100%;min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--info);outline-offset:0;border-color:var(--info)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:.84rem;color:var(--muted)}
+label.f > input,label.f > select,label.f > textarea{color:var(--ink);font-size:.95rem}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.form .full{grid-column:1/-1}
+.btn{font:inherit;font-size:.9rem;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--info)}
+.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.accent{background:var(--accent);color:#1b1404;border-color:var(--accent)}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:4px 8px;font-size:.8rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table.t{border-collapse:collapse;width:100%;font-size:.88rem}
+table.t th,table.t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{background:var(--surface2);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);position:sticky;top:0}
+table.t tr.click{cursor:pointer}
+table.t tr.click:hover td{background:var(--surface2)}
+table.t td.r,table.t th.r{text-align:right}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.76rem;font-weight:600;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.tag.good{background:var(--good-soft);color:var(--good)} .tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)} .tag.info{background:var(--info-soft);color:var(--info)}
+.tag.acc{background:var(--accent-soft);color:var(--warn)}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.list li:last-child{border-bottom:0}
+.empty{color:var(--muted);padding:14px 0;text-align:center}
+.bars .row{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:8px;align-items:center;margin:5px 0;font-size:.86rem}
+.bars .track{height:12px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.bars .fill{height:100%;background:var(--info);border-radius:6px}
+.bars .fill.acc{background:var(--accent)}
+.progress{height:8px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.progress > div{height:100%;background:var(--good)}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}
+.check input{margin-top:3px;width:18px;height:18px;flex:none}
+.check .meta{font-size:.8rem;color:var(--muted)}
+.check.done .txt{text-decoration:line-through;color:var(--muted)}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.subtabs button{font:inherit;font-size:.88rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.subtabs button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.note{background:var(--info-soft);color:var(--ink);border-left:3px solid var(--info);padding:9px 12px;border-radius:6px;font-size:.88rem}
+.note.warn{background:var(--warn-soft);border-color:var(--warn)}
+.note.bad{background:var(--bad-soft);border-color:var(--bad)}
+.note.good{background:var(--good-soft);border-color:var(--good)}
+.preview{white-space:pre-wrap;background:var(--surface2);border:1px dashed var(--line);border-radius:8px;padding:12px;font-size:.92rem}
+.step{border-left:3px solid var(--accent);padding:4px 0 4px 12px;margin:12px 0}
+.step b.n{display:inline-block;background:var(--accent);color:#1b1404;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-size:.8rem;margin-right:6px}
+.choice{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.choice button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer}
+.choice button.on{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;background:var(--surface);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px)}
+dialog::backdrop{background:rgba(10,15,20,.55)}
+dialog .dh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+dialog .db{padding:16px}
+dialog .df{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap;position:sticky;bottom:0;background:var(--surface)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1}
+#report{display:none}
+@media (max-width:640px){
+  main{padding:14px 12px 60px}
+  .kpi .v{font-size:1.4rem}
+  .bars .row{grid-template-columns:minmax(80px,40%) 1fr auto}
+}
+/* ---------- reporte PDF ---------- */
+@media print{
+  body.printing .top, body.printing main, body.printing #toast, body.printing dialog{display:none!important}
+  body.printing #report{display:block}
+  body{background:#fff;color:#111}
+  @page{size:letter;margin:14mm}
+}
+#report{font:11pt/1.45 var(--font);color:#111;background:#fff}
+#report *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#report .rh{border-bottom:3px solid #1d3557;padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end}
+#report h1{font-size:18pt;color:#1d3557}
+#report h2{font-size:13pt;color:#1d3557;margin:18px 0 8px;border-bottom:1px solid #ccd;padding-bottom:3px}
+#report .rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#report .rk div{border:1px solid #ccd;border-radius:6px;padding:7px 9px}
+#report .rk b{display:block;font-size:15pt}
+#report .rk span{font-size:8.5pt;color:#555}
+#report table{border-collapse:collapse;width:100%;font-size:9pt}
+#report th,#report td{border:1px solid #ccd;padding:4px 6px;text-align:left}
+#report th{background:#eef1f6}
+#report td.r,#report th.r{text-align:right}
+#report .bars .track{background:#eef1f6} #report .bars .fill{background:#285f9e} #report .bars .fill.acc{background:#c99a2e}
+#report .bars .row{font-size:9pt}
+#report .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#report .sec{break-inside:avoid}
+#report .foot{margin-top:18px;font-size:8.5pt;color:#666;border-top:1px solid #ccd;padding-top:6px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar"><div class="brand"><span class="dot"></span>BDC Ventas <small id="brandSub"></small></div></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main id="view"></main>
+<div id="report"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Datos y persistencia
+   ===================================================================== */
+const KEY = 'bdc707.v1';
+const ESTATUS = ['Nuevo','Prospección','Cita agendada','Negociación caliente','Venta lograda','Post venta','Descartado','Lead caducado','Sin estatus'];
+const INACTIVOS = ['Descartado','Lead caducado'];
+const FUENTES = ['Teléfono agencia','WhatsApp agencia','GM SalesForce (CRM)','Facebook / Meta','Sitio web','Cronozz','Pauta propia','Piso (fresh-up)','Referido','Base fría','Otra'];
+const FUENTES_DIGITAL = ['GM SalesForce (CRM)','Facebook / Meta','Sitio web'];
+const CAMPANAS = ['','Reactiva GM','Proactiva GM','Pauta propia','Cronozz','Orgánico'];
+const UNIDADES = ['Aveo HB','Aveo Sedán','Onix','Groove','Tracker','Captiva','Equinox','Blazer','Traverse','Tahoe','Suburban','S10 Max','Colorado','Silverado','Montana','Tornado Van','Seminuevos'];
+const CITA_ESTADOS = ['Agendada','Confirmada','Cumplida','No asistió','Reprogramada','Cancelada'];
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function defaultTemplates(){
+  return [
+    {id:'t-nc1', cat:'No contactados', canal:'WhatsApp', titulo:'No contactado · 1er intento (día 1)',
+     texto:'Hola {cliente}, soy {asesor} de {agencia}. Recibimos tu solicitud de información sobre {unidad} e intenté llamarte sin éxito.\n\n¿Te acomoda más que te marque por la mañana o por la tarde? Así te comparto disponibilidad, precio y promociones vigentes.'},
+    {id:'t-nc2', cat:'No contactados', canal:'WhatsApp', titulo:'No contactado · 2º intento (día 2-3)',
+     texto:'{cliente}, te escribe {asesor} de {agencia}. Tengo la información de {unidad} lista para ti: versiones, precio de lista, precio con promoción y cuánto te ahorras.\n\n¿Ya tuviste oportunidad de hacer prueba de manejo? Puedo apartarte un horario hoy o mañana.'},
+    {id:'t-nc3', cat:'No contactados', canal:'Correo', titulo:'No contactado · correo CRM',
+     texto:'Asunto: Tu información de {unidad} en {agencia}\n\nHola {cliente}:\n\nGracias por tu interés en {unidad}. Intentamos comunicarnos contigo por teléfono para darte la información que solicitaste.\n\nPara ahorrarte tiempo, dime:\n1. ¿Cuál es el mejor horario para llamarte?\n2. ¿Te interesa contado, crédito o tomar tu auto a cuenta?\n\nCon esos datos te envío la cotización exacta.\n\nSaludos,\n{asesor}\n{agencia} · {telefono_agencia}'},
+    {id:'t-cita', cat:'Citas', canal:'WhatsApp', titulo:'Confirmación de cita',
+     texto:'{cliente}, te confirmo tu cita en {agencia} el {fecha_cita} a las {hora_cita}. Te atenderá {asesor}, quien ya tendrá lista la {unidad} para ti.\n\nDirección: {direccion}\nSi se te presenta algo, ¿me avisas por este medio para reprogramar?'},
+    {id:'t-rec', cat:'Citas', canal:'WhatsApp', titulo:'Recordatorio el mismo día',
+     texto:'¡Buen día {cliente}! Te recuerdo que hoy a las {hora_cita} te esperamos en {agencia} para conocer la {unidad}. {asesor} ya tiene todo listo. ¿Sigue en pie?'},
+    {id:'t-perd', cat:'Citas', canal:'WhatsApp', titulo:'Cita perdida · reagendar',
+     texto:'Hola {cliente}, te esperábamos en {agencia} y no coincidimos. ¡No te preocupes! La {unidad} sigue disponible para que la conozcas.\n\n¿Qué te acomoda mejor, hoy o mañana? ¿Por la mañana o por la tarde?'},
+    {id:'t-scnv', cat:'No vendidos (SCNV)', canal:'WhatsApp', titulo:'SCNV · Diálogo de una razón (día 4-10)',
+     texto:'Hola {cliente}, soy {remitente}, {puesto} de {agencia}. Gracias por visitarnos y conocer la {unidad} con {asesor}.\n\nQueremos mejorar: si hubiera UNA sola razón que te impidió llevarte tu {unidad} ese día, ¿cuál sería?\n\nCon tu respuesta podemos buscarte una mejor opción.'},
+    {id:'t-fria', cat:'Base fría / posventa', canal:'WhatsApp', titulo:'Facturas liberadas · base fría',
+     texto:'Hola {cliente}, te saluda {asesor} de {agencia}. Queremos agradecerte por confiar en nosotros y saber cómo te ha ido con tu vehículo.\n\n¿Tienes algún familiar o amigo que esté buscando auto? Con gusto lo atendemos con la misma atención que a ti.'},
+    {id:'t-post', cat:'Base fría / posventa', canal:'WhatsApp', titulo:'Posventa · 7 días después de la compra',
+     texto:'¡Hola {cliente}! Ya llevas una semana con tu {unidad}. ¿Cómo te ha ido? ¿Hay algo de la configuración (Bluetooth, OnStar, app myChevrolet) que te podamos ayudar a dejar listo?\n\nRecuerda que tu primer servicio lo puedes agendar aquí mismo con nosotros.'}
+  ];
+}
+
+const FUNCIONES = [
+  // [id, frecuencia, texto, referencia]
+  ['d1','diario','Asignar los leads de GM SalesForce (campañas GMM y AMDGM). Revisar si ya existe con otro asesor antes de asignar.','Guía · varias veces al día'],
+  ['d2','diario','Depurar la base del CRM: unificar duplicados revisando campaña y caducidad del lead.','Guía · CRM limpio'],
+  ['d3','diario','Revisar el reporte estándar de leads: tiempos de asignación y contacto (solo asesores de piso) y que salgan las plantillas a No contactados.','Estándar 4.1.3 · <90 min'],
+  ['d4','diario','Asignar y dar seguimiento a los leads del celular de la agencia (pautas propias y Cronozz).','Reporte interno'],
+  ['d5','diario','Confirmar citas y enviar por correo el listado de citas del día siguiente a Hostess, Asesores, Gerente de Ventas y Gerente F&I.','Estándar 4.1.3 · reactivo 3'],
+  ['d6','diario','Revisar el control de piso (hostess) para la guía de una razón a 24 h.','Estándar 4.1.3 · reactivo 4'],
+  ['d7','diario','Seguimiento a clientes no vendidos entre el día hábil 4 y 10 (WhatsApp SCNV o llamada) y registrarlo en el CRM.','Estándar 4.1.3 · reactivo 4'],
+  ['d8','diario','Reasignar prospectos según la operación de los asesores.','Guía'],
+  ['d9','diario','Llenar el portal de KPI sección BDC (dejar 2 días de margen; no tomar la fila Guías de llamadas).','Portal global'],
+  ['w1','semanal','Seguimiento a negociaciones calientes de las asesoras digitales.','CRM · exportar y revisar'],
+  ['w2','semanal','Indicadores BDC por asesor: contactos, citas agendadas, citas cumplidas, entregas y facturas (FOX/BPro).','Tablero de citas · reporte 3.0'],
+  ['w3','semanal','Validar que la hostess lleve bien el control de piso y el registro de fresh-up.','Control de piso'],
+  ['w4','semanal','Crear y administrar las bases frías de prospección para los asesores.','Base fría'],
+  ['m1','mensual','Revisar el reporte de ventas GM: conversión 2.5 % de leads reactivos (correo «KPI» / One Pager). Reportar anomalías a soporte.','Estándar 4.1.3 · reactivo 7'],
+  ['m2','mensual','Revisar, llenar y enviar el reporte de tendencias (responder a todos).','Archivo de tendencias'],
+  ['m3','mensual','Elaborar el plan de acción mensual con los indicadores por debajo del objetivo.','Estándar 4.1.4 · reactivo 6'],
+  ['m4','mensual','Llenar el reporte de facturas liberadas (F&I) y asignar la base fría.','F&I · Lic. Edwin'],
+  ['m5','mensual','Revisar vigencia de clientes diamante (Documentos › BDC Ventas › Facturas liberadas).','Clientes diamante'],
+  ['m6','mensual','Llenar el funnel de ventas y objetivos (días hábiles L-V sin festivos, histórico de 3 meses).','Funnel'],
+  ['m7','mensual','Monitorear cierres por fuente de oportunidad (One Pager pág. 5).','One Pager'],
+  ['m8','mensual','Integrar evidencias del Estándar 4.1 en la carpeta compartida.','Estándar 4.1']
+];
+const FUNC_DIGITAL = [
+  ['a1','Contactar a los prospectos que llegan al CRM a través de las guías'],
+  ['a2','Agendar citas efectivas de los contactos realizados'],
+  ['a3','Mantener al día las actividades del CRM'],
+  ['a4','Enviar plantillas a los No contactados (correo CRM y WhatsApp)'],
+  ['a5','Atender llamadas de los clientes que contactan al distribuidor']
+];
+const REACTIVOS = [
+  {id:'r1', est:'4.1.1', peso:0.67, txt:'El Gerente General cuenta y cumple con la Matriz de Personal Requerido BDC Ventas vigente (Portal de EOD).'},
+  {id:'r2', est:'4.1.2', peso:0.67, txt:'El BDC cuenta con las herramientas y sistemas del manual BDC Ventas y teléfono directo para citas (sin extensiones) o IVR opción 1: Ventas; grabación en espera actualizada.'},
+  {id:'r3', est:'4.1.3', peso:0.67, txt:'El Gerente de BDC envía el listado de citas del día siguiente a Hostess, Asesores, Gerente de Ventas y Gerente F&I por correo (WhatsApp no es oficial). Si se agenda cita para el mismo día, se envía actualización.'},
+  {id:'r4', est:'4.1.3', peso:0.67, txt:'4 clientes fresh-up sin solicitud de crédito ni anticipo: el asesor aplicó la Guía de una razón a las 24 h y el Gerente contactó entre el día 4 y 10 (llamada o WhatsApp) documentado en CRM.'},
+  {id:'r5', est:'4.1.3', peso:0.67, txt:'4 leads GMM reactivos del formato de Seguimiento a Internet: atención en menos de 90 minutos (correo, llamada o WhatsApp) con comentarios en CRM.'},
+  {id:'r6', est:'4.1.4', peso:0.65, txt:'Con base en el Archivo de Tendencias de BDC se elaboró el Plan de Acción mensual de los indicadores por debajo del objetivo, con seguimiento a las acciones.'}
+];
+
+function migrate(s){
+  s = s || {};
+  s.asesores = s.asesores || [];
+  s.leads = s.leads || [];
+  s.citas = s.citas || [];
+  s.visitas = s.visitas || [];
+  s.plantillas = s.plantillas || defaultTemplates();
+  s.checks = s.checks || {};
+  s.equipo = s.equipo || {};
+  s.estandar = s.estandar || {};
+  s.conversion = s.conversion || {};
+  s.config = Object.assign({agencia:'Chevrolet Caribe Motors', remitente:'Karla', puesto:'Gerente de BDC Ventas', telefono:'', direccion:'', correos:'', lada:'52'}, s.config || {});
+  return s;
+}
+function load(){
+  try { const raw = localStorage.getItem(KEY); if (raw) return migrate(JSON.parse(raw)); } catch(e) {}
+  return migrate({});
+}
+let S = load();
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ toast('No se pudo guardar en este navegador. Descarga un respaldo en Ajustes.'); }
+}
+
+/* =====================================================================
+   Utilidades
+   ===================================================================== */
+const $ = (sel, el=document) => el.querySelector(sel);
+function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2600); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function today(){ return ymd(new Date()); }
+function nowHM(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function pd(s){ if(!s) return null; const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function addDays(s,n){ const d=pd(s); d.setDate(d.getDate()+n); return ymd(d); }
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
+function fmtD(s){ const d=pd(s); if(!d) return '—'; return DIAS[d.getDay()]+' '+d.getDate()+' '+MESES[d.getMonth()].slice(0,3); }
+function fmtDL(s){ const d=pd(s); if(!d) return '—'; return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()]; }
+function mesLabel(m){ if(!m) return ''; const [y,mm]=m.split('-').map(Number); return MESES[mm-1].charAt(0).toUpperCase()+MESES[mm-1].slice(1)+' '+y; }
+function pct(a,b){ return b ? Math.round(a*1000/b)/10 : 0; }
+function pctS(a,b){ return b ? pct(a,b).toFixed(1).replace('.0','')+' %' : '—'; }
+function isoWeek(s){ const d=pd(s); const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-day); const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return t.getUTCFullYear()+'-W'+pad(Math.ceil(((t-y0)/864e5+1)/7)); }
+
+/* Días hábiles: lunes a viernes sin festivos oficiales (LFT art. 74) */
+function nthMonday(y,m,n){ const d=new Date(y,m,1); while(d.getDay()!==1) d.setDate(d.getDate()+1); d.setDate(d.getDate()+7*(n-1)); return ymd(d); }
+const _fest={};
+function festivos(y){
+  if(_fest[y]) return _fest[y];
+  const f=new Set([y+'-01-01', nthMonday(y,1,1), nthMonday(y,2,3), y+'-05-01', y+'-09-16', nthMonday(y,10,3), y+'-12-25']);
+  if((y-2024)%6===0) f.add(y+'-10-01');
+  return (_fest[y]=f);
+}
+function esHabil(s){ const d=pd(s); const w=d.getDay(); return w!==0 && w!==6 && !festivos(d.getFullYear()).has(s); }
+function habilesEntre(a,b){ // días hábiles transcurridos después de a, hasta b (incluye b)
+  if(!a||!b||b<=a) return 0; let n=0, s=a; while(s<b){ s=addDays(s,1); if(esHabil(s)) n++; } return n;
+}
+function sumarHabiles(a,n){ let s=a, k=0; while(k<n){ s=addDays(s,1); if(esHabil(s)) k++; } return s; }
+function siguienteHabil(s){ let x=addDays(s,1); while(!esHabil(x)) x=addDays(x,1); return x; }
+
+function normTels(raw){
+  return String(raw||'').split(/[\/,;]| o /i).map(p=>p.replace(/\D/g,'')).filter(p=>p.length>=7).map(p=>p.length>10?p.slice(-10):p);
+}
+function fmtTel(t){ return t.length===10 ? t.slice(0,3)+' '+t.slice(3,6)+' '+t.slice(6) : t; }
+function waLink(tel, text){
+  const t = normTels(tel)[0]; if(!t) return '';
+  const full = t.length===10 ? (S.config.lada||'52')+t : t;
+  return 'https://wa.me/'+full+'?text='+encodeURIComponent(text||'');
+}
+function cap(s){ return String(s||'').toLowerCase().replace(/(^|[\s.\-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase()); }
+function copyText(txt){
+  const done=()=>toast('Copiado al portapapeles');
+  if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(txt).then(done,()=>fallback()); } else fallback();
+  function fallback(){ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); done();}catch(e){toast('No se pudo copiar');} ta.remove(); }
+}
+function downloadBlob(name, blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
+
+/* =====================================================================
+   Lógica de leads
+   ===================================================================== */
+function leadTels(l){ return normTels(l.telefono); }
+function matchesFor(telefono, excludeId){
+  const ts = normTels(telefono); if(!ts.length) return [];
+  return S.leads.filter(l => l.id!==excludeId && leadTels(l).some(t=>ts.includes(t)))
+    .sort((a,b)=> (b.fecha||'').localeCompare(a.fecha||''));
+}
+function dupIndex(){
+  const m = new Map();
+  for(const l of S.leads) for(const t of leadTels(l)){ if(!m.has(t)) m.set(t,[]); m.get(t).push(l.id); }
+  const dup = new Set();
+  for(const ids of m.values()) if(ids.length>1) ids.forEach(i=>dup.add(i));
+  return dup;
+}
+function asesoresActivos(){ return S.asesores.filter(a=>a.activo!==false); }
+function ensureAsesor(nombre, tipo){
+  if(!nombre) return;
+  if(!S.asesores.some(a=>a.nombre===nombre)) S.asesores.push({id:uid(), nombre, tipo: tipo || (/^(CITLALI|JAQUI|JAQUELINE)/i.test(nombre)?'digital':'piso'), activo:true, disponible:true});
+}
+function sugerirAsesor(lead){
+  const prev = matchesFor(lead.telefono, lead.id);
+  const vigente = prev.find(l => l.asesor && !INACTIVOS.includes(l.estatus));
+  if(vigente) return {asesor:vigente.asesor, motivo:`Ya está con ${vigente.asesor} (${vigente.estatus}, ingresó ${fmtD(vigente.fecha)}). Unificar con el asesor que tiene activo el lead.`, tipo:'unificar'};
+  const inactivo = prev.find(l => INACTIVOS.includes(l.estatus));
+  let pool;
+  if(inactivo){ pool = asesoresActivos().filter(a=>a.disponible!==false && a.tipo==='digital'); }
+  else if(FUENTES_DIGITAL.includes(lead.fuente)){ pool = asesoresActivos().filter(a=>a.disponible!==false && a.tipo==='digital'); }
+  else { pool = asesoresActivos().filter(a=>a.disponible!==false && a.tipo==='piso'); }
+  if(!pool.length) pool = asesoresActivos().filter(a=>a.disponible!==false);
+  if(!pool.length) return {asesor:'', motivo:'No hay asesores disponibles. Agrégalos en «Reparto y equipo».', tipo:'none'};
+  const hoy = today(), mes = hoy.slice(0,7);
+  const carga = a => {
+    const ls = S.leads.filter(l=>l.asesor===a.nombre && l.id!==lead.id);
+    const hoyN = ls.filter(l=>l.fecha===hoy).length;
+    const mesN = ls.filter(l=>(l.fecha||'').startsWith(mes)).length;
+    const ult = ls.reduce((m,l)=> (l.asignado||l.fecha||'')>m ? (l.asignado||l.fecha||'') : m, '');
+    return [hoyN, mesN, ult];
+  };
+  const ranked = pool.map(a=>({a, c:carga(a)})).sort((x,y)=> x.c[0]-y.c[0] || x.c[1]-y.c[1] || x.c[2].localeCompare(y.c[2]) || x.a.nombre.localeCompare(y.a.nombre));
+  const w = ranked[0];
+  const base = inactivo ? `Tuvo registro ${inactivo.estatus.toLowerCase()} con ${inactivo.asesor||'otro asesor'}: se crea como nuevo y va a asesora digital. ` : '';
+  return {asesor:w.a.nombre, motivo:`${base}Turno por carga: ${w.c[0]} hoy, ${w.c[1]} en el mes (grupo ${w.a.tipo==='digital'?'digital':'piso'}).`, tipo:'turno'};
+}
+function slaMin(l){
+  if(!l.hora || !l.fecha) return null;
+  const [h,m]=l.hora.split(':').map(Number); const ini=pd(l.fecha); ini.setHours(h,m,0,0);
+  const fin = l.primerIntento ? new Date(l.primerIntento) : new Date();
+  return Math.max(0, Math.round((fin-ini)/60000));
+}
+function slaTag(min){
+  if(min==null) return '';
+  const t = min<60 ? `${min} min` : (min<1440 ? `${Math.floor(min/60)} h ${min%60} min` : `${Math.floor(min/1440)} d`);
+  const cls = min<=20 ? 'good' : min<60 ? 'warn' : 'bad';
+  return `<span class="tag ${cls}" title="Meta: 5-20 min · estándar: menos de 90 min">${t}</span>`;
+}
+function estatusTag(e){
+  const m = {'Nuevo':'info','Prospección':'info','Cita agendada':'acc','Negociación caliente':'warn','Venta lograda':'good','Post venta':'good','Descartado':'bad','Lead caducado':'bad'};
+  return `<span class="tag ${m[e]||''}">${esc(e||'Sin estatus')}</span>`;
+}
+function contactoTag(c){
+  return c==='si' ? '<span class="tag good">Contactado</span>' : c==='no' ? '<span class="tag bad">No contactado</span>' : c==='pendiente' ? '<span class="tag warn">Pendiente</span>' : '<span class="tag">Sin dato</span>';
+}
+function crmTag(c){ return c==='si' ? '<span class="tag good">En CRM</span>' : c==='no' ? '<span class="tag bad">Sin CRM</span>' : '<span class="tag">—</span>'; }
+function problemas(l, dups){
+  const p=[];
+  if(!l.nombre) p.push('Sin nombre');
+  if(!l.asesor) p.push('Sin asesor');
+  if(!l.contacto) p.push('Sin dato de contacto');
+  if(l.contacto==='pendiente') p.push('Pendiente de contactar');
+  if(l.contacto==='si' && l.crm!=='si') p.push('Contactado sin alta en CRM');
+  if(l.contacto==='no' && !l.plantilla) p.push('No contactado sin plantilla');
+  if(!l.unidad) p.push('Sin unidad');
+  if(dups && dups.has(l.id)) p.push('Duplicado');
+  return p;
+}
+
+/* =====================================================================
+   Navegación
+   ===================================================================== */
+const TABS = [
+  ['hoy','Hoy'],['leads','Leads'],['reparto','Reparto y equipo'],['citas','Citas'],['novend','No vendidos'],
+  ['plantillas','Plantillas y guion'],['analisis','Análisis y PDF'],['resp','Responsabilidades'],['ajustes','Ajustes']
+];
+const U = { leadMes:'', leadAsesor:'', leadEst:'', leadProb:'', q:'', anMes:'', tplId:'t-nc1', tplLead:'', respTab:'func', citaDesde:'', guion:{} };
+function route(){ return (location.hash||'#hoy').slice(1).split('?')[0] || 'hoy'; }
+function renderTabs(){
+  const r = route();
+  const pend = S.leads.filter(l=>l.contacto==='pendiente' || (l.contacto!=='si' && l.contacto!=='no' && !l.asesor && l.fecha>=addDays(today(),-7))).length;
+  $('#tabs').innerHTML = TABS.map(([id,lb])=>`<a href="#${id}" class="${r===id?'on':''}">${lb}${id==='hoy'&&pend?`<span class="badge">${pend}</span>`:''}</a>`).join('');
+  $('#brandSub').textContent = '· '+(S.config.agencia||'');
+}
+function render(){
+  renderTabs();
+  const r = route();
+  const v = { hoy:vHoy, leads:vLeads, reparto:vReparto, citas:vCitas, novend:vNoVend, plantillas:vPlantillas, analisis:vAnalisis, resp:vResp, ajustes:vAjustes }[r] || vHoy;
+  $('#view').innerHTML = v();
+  if(r==='plantillas') renderGuionPreview();
+}
+window.addEventListener('hashchange', ()=>{ render(); window.scrollTo(0,0); });
+
+/* =====================================================================
+   Vista: Hoy
+   ===================================================================== */
+function vHoy(){
+  const hoy = today(), man = siguienteHabil(hoy);
+  const manana = addDays(hoy,1);
+  const pendientes = S.leads.filter(l=>l.contacto==='pendiente').sort((a,b)=>(slaMin(b)||0)-(slaMin(a)||0));
+  const sinAsesor = S.leads.filter(l=>!l.asesor && l.fecha>=addDays(hoy,-30) && !INACTIVOS.includes(l.estatus));
+  const sinPlantilla = S.leads.filter(l=>l.contacto==='no' && !l.plantilla && l.fecha>=addDays(hoy,-30));
+  const sinCrm = S.leads.filter(l=>l.contacto==='si' && l.crm!=='si' && l.fecha>=addDays(hoy,-30));
+  const citasMan = S.citas.filter(c=>c.fecha===manana && !['Cancelada','Reprogramada'].includes(c.estado));
+  const citasHoy = S.citas.filter(c=>c.fecha===hoy && !['Cancelada','Reprogramada'].includes(c.estado));
+  const nv = S.visitas.map(v=>({v, st:estadoVisita(v)}));
+  const nvHoy = nv.filter(x=>x.st.k==='ventana'||x.st.k==='ultimo');
+  const nvVenc = nv.filter(x=>x.st.k==='vencido');
+  const dk='d:'+hoy, items=FUNCIONES.filter(f=>f[1]==='diario'), hechas=items.filter(f=>S.checks[dk]?.[f[0]]).length;
+  const listaLead = (arr, extra) => arr.length ? `<ul class="list">${arr.slice(0,8).map(l=>`<li><div><b>${esc(l.nombre||'Sin nombre')}</b> <span class="muted small">${esc(l.telefono)}</span><br><span class="small muted">${esc(l.unidad||'—')} · ${esc(l.fuente||'')} · ${fmtD(l.fecha)} ${esc(l.hora||'')}</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${extra(l)}<button class="btn sm" onclick="editLead('${l.id}')">Abrir</button></div></li>`).join('')}</ul>${arr.length>8?`<p class="small muted">y ${arr.length-8} más…</p>`:''}` : '<p class="empty">Nada pendiente 🎉</p>';
+  return `
+  <div class="head"><div><h2>Hoy, ${fmtDL(hoy)}</h2><p class="muted">Lo que necesita atención antes de cerrar el día.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="editLead()">+ Nuevo lead</button><button class="btn" onclick="editCita()">+ Cita</button><button class="btn" onclick="editVisita()">+ Visita no vendida</button></div></div>
+  <div class="kpis">
+    <button class="kpi ${pendientes.length?'bad':'good'}" onclick="goLeads({prob:'Pendiente de contactar'})"><div class="v num">${pendientes.length}</div><div class="l">Leads esperando contacto</div><div class="s muted">Meta 5-20 min · estándar &lt;90</div></button>
+    <button class="kpi ${sinAsesor.length?'warn':'good'}" onclick="goLeads({prob:'Sin asesor'})"><div class="v num">${sinAsesor.length}</div><div class="l">Sin asesor (30 días)</div></button>
+    <button class="kpi ${sinPlantilla.length?'warn':'good'}" onclick="goLeads({prob:'No contactado sin plantilla'})"><div class="v num">${sinPlantilla.length}</div><div class="l">No contactados sin plantilla</div></button>
+    <button class="kpi ${sinCrm.length?'warn':'good'}" onclick="goLeads({prob:'Contactado sin alta en CRM'})"><div class="v num">${sinCrm.length}</div><div class="l">Contactados sin alta en CRM</div></button>
+    <a class="kpi" href="#citas" style="text-decoration:none"><div class="v num">${citasMan.length}</div><div class="l">Citas de mañana</div><div class="s muted">${citasHoy.length} hoy</div></a>
+    <a class="kpi ${nvHoy.length?'warn':''}" href="#novend" style="text-decoration:none"><div class="v num">${nvHoy.length}</div><div class="l">No vendidos para contactar</div><div class="s ${nvVenc.length?'':'muted'}" style="${nvVenc.length?'color:var(--bad)':''}">${nvVenc.length} vencidos</div></a>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Leads esperando primer contacto</h3>${listaLead(pendientes, l=>slaTag(slaMin(l))+(l.asesor?`<span class="tag">${esc(l.asesor)}</span>`:'<span class="tag bad">Sin asesor</span>'))}</div>
+    <div class="card"><h3>Listado de citas de mañana (${fmtD(manana)})</h3>
+      ${citasMan.length?`<ul class="list">${citasMan.sort((a,b)=>(a.hora||'').localeCompare(b.hora||'')).map(c=>`<li><div><b>${esc(c.hora||'--:--')}</b> · ${esc(c.cliente)} <span class="muted small">· ${esc(c.unidad||'')}</span></div><span class="tag">${esc(c.asesor||'—')}</span></li>`).join('')}</ul>`:'<p class="empty">Sin citas registradas para mañana.</p>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn accent" onclick="enviarListado('${manana}')">Enviar listado por correo</button><button class="btn" onclick="enviarListado('${hoy}', true)">Actualización de hoy</button></div>
+      <p class="small muted" style="margin-top:6px">Estándar 4.1.3: por correo a Hostess, Asesores, Gerente de Ventas y Gerente F&amp;I. WhatsApp no es medio oficial.</p>
+    </div>
+    <div class="card"><h3>No vendidos en ventana (día 4 a 10)</h3>
+      ${nvHoy.length||nvVenc.length?`<ul class="list">${[...nvVenc,...nvHoy].slice(0,8).map(({v,st})=>`<li><div><b>${esc(v.cliente)}</b> <span class="muted small">${esc(v.telefono)}</span><br><span class="small muted">Visita ${fmtD(v.fecha)} · ${esc(v.asesor||'')}</span></div><div style="display:flex;gap:6px;align-items:center">${st.tag}<button class="btn sm" onclick="scnv('${v.id}')">SCNV</button></div></li>`).join('')}</ul>`:'<p class="empty">Nadie en ventana hoy.</p>'}
+    </div>
+    <div class="card"><h3>Mis funciones de hoy</h3>
+      <div class="progress" aria-label="Avance"><div style="width:${pct(hechas,items.length)}%"></div></div>
+      <p class="small muted">${hechas} de ${items.length} completadas</p>
+      ${items.map(f=>checkRow(dk,f)).join('')}
+    </div>
+  </div>`;
+}
+function goLeads(o){ U.leadProb=o.prob||''; U.leadMes=''; U.leadAsesor=''; U.leadEst=''; U.q=''; location.hash='#leads'; render(); }
+function checkRow(key,f){
+  const on = !!S.checks[key]?.[f[0]];
+  return `<label class="check ${on?'done':''}"><input type="checkbox" ${on?'checked':''} onchange="toggleCheck('${key}','${f[0]}',this.checked)"><span><span class="txt">${esc(f[2])}</span><br><span class="meta">${esc(f[3])}</span></span></label>`;
+}
+function toggleCheck(key,id,v){ S.checks[key]=S.checks[key]||{}; if(v) S.checks[key][id]=new Date().toISOString(); else delete S.checks[key][id]; save(); render(); }
+
+/* =====================================================================
+   Vista: Leads
+   ===================================================================== */
+function mesesDisponibles(){
+  const s=new Set(S.leads.map(l=>(l.fecha||'').slice(0,7)).filter(Boolean)); s.add(today().slice(0,7));
+  return [...s].sort().reverse();
+}
+function filtrarLeads(){
+  const dups = dupIndex(); const q=U.q.trim().toLowerCase(); const qd=q.replace(/\D/g,'');
+  return S.leads.filter(l=>{
+    if(U.leadMes && !(l.fecha||'').startsWith(U.leadMes)) return false;
+    if(U.leadAsesor==='__none' ? l.asesor : (U.leadAsesor && l.asesor!==U.leadAsesor)) return false;
+    if(U.leadEst && (l.estatus||'Sin estatus')!==U.leadEst) return false;
+    if(U.leadProb && !problemas(l,dups).includes(U.leadProb)) return false;
+    if(q){ const hay=[l.nombre,l.unidad,l.asesor,l.obs,l.coment,l.fuente].join(' ').toLowerCase(); if(!hay.includes(q) && !(qd.length>=3 && leadTels(l).some(t=>t.includes(qd)))) return false; }
+    return true;
+  }).sort((a,b)=>((b.fecha||'')+(b.hora||'')).localeCompare((a.fecha||'')+(a.hora||'')));
+}
+function vLeads(){
+  const dups = dupIndex(); const rows = filtrarLeads();
+  const probs = ['Pendiente de contactar','Sin asesor','Sin nombre','Sin dato de contacto','Contactado sin alta en CRM','No contactado sin plantilla','Sin unidad','Duplicado'];
+  const opt = (v,cur,lb) => `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(lb??v)}</option>`;
+  return `
+  <div class="head"><div><h2>Leads</h2><p class="muted">Reemplaza el Excel de asignaciones: captura con hora, detecta duplicados y sugiere asesor.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" onclick="editLead()">+ Nuevo lead</button>
+      <label class="btn" for="fileXlsx">Importar Excel</label><input id="fileXlsx" type="file" accept=".xlsx,.xls" hidden onchange="importarExcel(this.files[0]); this.value=''">
+      <button class="btn" onclick="exportarExcel()">Exportar Excel</button>
+    </div></div>
+  <div class="toolbar">
+    <input class="grow" type="search" placeholder="Buscar nombre, teléfono, unidad…" value="${esc(U.q)}" oninput="U.q=this.value; refreshLeadTable()">
+    <select onchange="U.leadMes=this.value; refreshLeadTable()"><option value="">Todos los meses</option>${mesesDisponibles().map(m=>opt(m,U.leadMes,mesLabel(m))).join('')}</select>
+    <select onchange="U.leadAsesor=this.value; refreshLeadTable()"><option value="">Todos los asesores</option>${opt('__none',U.leadAsesor,'— Sin asesor —')}${S.asesores.map(a=>opt(a.nombre,U.leadAsesor)).join('')}</select>
+    <select onchange="U.leadEst=this.value; refreshLeadTable()"><option value="">Todos los estatus</option>${ESTATUS.map(e=>opt(e,U.leadEst)).join('')}</select>
+    <select onchange="U.leadProb=this.value; refreshLeadTable()"><option value="">Cualquier situación</option>${probs.map(p=>opt(p,U.leadProb)).join('')}</select>
+  </div>
+  <div id="leadTable">${leadTable(rows,dups)}</div>`;
+}
+function refreshLeadTable(){ const el=$('#leadTable'); if(el) el.innerHTML=leadTable(filtrarLeads(), dupIndex()); }
+function leadTable(rows,dups){
+  if(!S.leads.length) return `<div class="card"><p class="empty">Aún no hay leads. Captura uno nuevo o importa el Excel de asignaciones (hojas por mes con la columna «FECHA DE INGRESO»).</p></div>`;
+  return `<p class="small muted">${rows.length} de ${S.leads.length} leads</p>
+  <div class="tablewrap"><table class="t"><thead><tr><th>Ingreso</th><th>Cliente</th><th>Teléfono</th><th>Unidad</th><th>Fuente</th><th>Asesor</th><th>Contacto</th><th>CRM</th><th>Estatus</th><th>Alertas</th></tr></thead><tbody>
+  ${rows.slice(0,400).map(l=>{ const p=problemas(l,dups).filter(x=>x!=='Sin dato de contacto'); return `<tr class="click" onclick="editLead('${l.id}')">
+    <td class="num">${fmtD(l.fecha)}<br><span class="muted small">${esc(l.hora||'')}</span> ${l.contacto==='pendiente'?slaTag(slaMin(l)):''}</td>
+    <td>${l.nombre?esc(l.nombre):'<span class="muted">Sin nombre</span>'}</td>
+    <td class="num">${esc(l.telefono)}</td><td>${esc(l.unidad||'—')}</td><td class="small">${esc(l.fuente||'')}</td>
+    <td>${l.asesor?esc(l.asesor):'<span class="tag bad">Sin asesor</span>'}</td>
+    <td>${contactoTag(l.contacto)}</td><td>${crmTag(l.crm)}</td><td>${estatusTag(l.estatus)}</td>
+    <td>${p.map(x=>`<span class="tag ${x==='Duplicado'?'acc':'warn'}" style="margin:1px">${esc(x)}</span>`).join(' ')}</td></tr>`; }).join('')}
+  </tbody></table></div>${rows.length>400?'<p class="small muted">Mostrando los 400 más recientes; usa los filtros.</p>':''}`;
+}
+
+/* ---------- Formulario de lead ---------- */
+function openDlg(html){ const d=$('#dlg'); d.innerHTML=html; if(!d.open) d.showModal(); }
+function closeDlg(){ const d=$('#dlg'); if(d.open) d.close(); }
+function sel(name, list, cur, blank){ return `<select name="${name}">${blank!==undefined?`<option value="">${esc(blank)}</option>`:''}${list.map(v=>{ const [val,lb]=Array.isArray(v)?v:[v,v]; return `<option value="${esc(val)}" ${val===cur?'selected':''}>${esc(lb)}</option>`;}).join('')}</select>`; }
+function editLead(id){
+  const l = id ? S.leads.find(x=>x.id===id) : {id:'', fecha:today(), hora:nowHM(), nombre:'', telefono:'', unidad:'', fuente:'Teléfono agencia', campana:'', asesor:'', contacto:'pendiente', crm:'', estatus:'Nuevo', obs:'', coment:''};
+  if(!l) return;
+  openDlg(`<form id="leadForm" onsubmit="event.preventDefault(); guardarLead('${l.id}')">
+  <div class="dh"><h3>${l.id?'Editar lead':'Nuevo lead'}</h3><button type="button" class="btn sm" onclick="closeDlg()">Cerrar</button></div>
+  <div class="db">
+    <div class="form">
+      <label class="f">Fecha de ingreso<input type="date" name="fecha" value="${esc(l.fecha)}" required></label>
+      <label class="f">Hora de ingreso<input type="time" name="hora" value="${esc(l.hora||'')}"></label>
+      <label class="f">Teléfono<input name="telefono" value="${esc(l.telefono)}" required inputmode="tel" oninput="leadLive()"></label>
+      <label class="f">Nombre del cliente<input name="nombre" value="${esc(l.nombre)}" placeholder="Pídelo siempre: «Por cierto, ¿su nombre es…?»"></label>
+      <label class="f">Unidad de interés<input name="unidad" list="dlUnidades" value="${esc(l.unidad)}"></label>
+      <label class="f">Fuente${sel('fuente',FUENTES,l.fuente)}</label>
+      <label class="f">Campaña${sel('campana',CAMPANAS.map(c=>[c,c||'—']),l.campana||'')}</label>
+      <label class="f">Asesor asignado${sel('asesor',S.asesores.filter(a=>a.activo!==false||a.nombre===l.asesor).map(a=>a.nombre),l.asesor,'— Sin asignar —')}</label>
+      <div class="full" id="sugBox"></div>
+      <label class="f">Contacto${sel('contacto',[['pendiente','Pendiente'],['si','Contactado'],['no','No contactado'],['','Sin dato']],l.contacto||'')}</label>
+      <label class="f">¿Registrado en CRM?${sel('crm',[['si','Sí'],['no','No']],l.crm||'','—')}</label>
+      <label class="f">Estatus CRM${sel('estatus',ESTATUS,l.estatus||'Sin estatus')}</label>
+      <label class="f">Plantilla enviada<input type="date" name="plantilla" value="${esc(l.plantilla||'')}"></label>
+      <label class="f full">Observaciones BDC<textarea name="obs">${esc(l.obs)}</textarea></label>
+      <label class="f full">Comentarios del asesor<textarea name="coment">${esc(l.coment)}</textarea></label>
+    </div>
+    <datalist id="dlUnidades">${UNIDADES.map(u=>`<option value="${esc(u)}">`).join('')}</datalist>
+    ${l.primerIntento?`<p class="small muted" style="margin-top:8px">Primer intento de contacto: ${new Date(l.primerIntento).toLocaleString('es-MX')} · respuesta ${slaTag(slaMin(l))}</p>`:''}
+  </div>
+  <div class="df">
+    ${l.id?`<button type="button" class="btn danger" onclick="borrarLead('${l.id}')">Eliminar</button><button type="button" class="btn" onclick="usarPlantilla('${l.id}')">Plantilla / WhatsApp</button><button type="button" class="btn" onclick="citaDesdeLead('${l.id}')">Agendar cita</button>`:''}
+    <button class="btn primary" type="submit">Guardar</button>
+  </div></form>`);
+  const f=$('#leadForm'); ['fuente','asesor'].forEach(n=>f.elements[n].addEventListener('change',leadLive));
+  f.dataset.id=l.id; leadLive();
+}
+function leadLive(){
+  const f=$('#leadForm'); if(!f) return; const id=f.dataset.id;
+  const tmp = {id, telefono:f.elements.telefono.value, fuente:f.elements.fuente.value};
+  const prev = matchesFor(tmp.telefono, id);
+  const s = sugerirAsesor(tmp);
+  let h='';
+  if(prev.length) h += `<div class="note warn"><b>Este número ya existe (${prev.length}):</b><br>${prev.slice(0,4).map(p=>`${fmtD(p.fecha)} · ${esc(p.nombre||'Sin nombre')} · ${esc(p.asesor||'sin asesor')} · ${esc(p.estatus||'Sin estatus')}`).join('<br>')}</div>`;
+  if(s.asesor){
+    const cur=f.elements.asesor.value;
+    h += `<div class="note ${s.tipo==='unificar'?'warn':''}" style="margin-top:6px"><b>Sugerencia: ${esc(s.asesor)}</b>. ${esc(s.motivo)} ${cur!==s.asesor?`<button type="button" class="btn sm" data-a="${esc(s.asesor)}" onclick="document.querySelector('#leadForm').elements.asesor.value=this.dataset.a; leadLive()">Asignar</button>`:'<span class="tag good">Asignado</span>'}</div>`;
+  } else if(s.tipo==='none') h += `<div class="note">${esc(s.motivo)}</div>`;
+  $('#sugBox').innerHTML=h;
+}
+function guardarLead(id){
+  const f=$('#leadForm'); const g=n=>f.elements[n].value.trim();
+  let l = id ? S.leads.find(x=>x.id===id) : null;
+  const prevContacto = l ? l.contacto : 'pendiente';
+  const prevAsesor = l ? l.asesor : '';
+  if(!l){ l={id:uid(), creado:new Date().toISOString()}; S.leads.push(l); }
+  Object.assign(l,{fecha:g('fecha'),hora:g('hora'),telefono:g('telefono'),nombre:g('nombre'),unidad:g('unidad'),fuente:g('fuente'),campana:g('campana'),asesor:g('asesor'),contacto:f.elements.contacto.value,crm:g('crm'),estatus:g('estatus'),plantilla:g('plantilla'),obs:g('obs'),coment:g('coment')});
+  if(l.asesor && l.asesor!==prevAsesor) l.asignado=new Date().toISOString();
+  if(prevContacto==='pendiente' && l.contacto!=='pendiente' && l.contacto && !l.primerIntento) l.primerIntento=new Date().toISOString();
+  if(l.estatus==='Nuevo' && l.contacto==='si') l.estatus='Prospección';
+  save(); closeDlg(); render(); toast('Lead guardado');
+}
+function borrarLead(id){ if(!confirm('¿Eliminar este lead?')) return; S.leads=S.leads.filter(l=>l.id!==id); save(); closeDlg(); render(); }
+
+/* ---------- Importar / exportar Excel ---------- */
+function importarExcel(file){
+  if(!file) return;
+  if(typeof XLSX==='undefined'){ toast('No cargó el lector de Excel (requiere internet).'); return; }
+  const rd=new FileReader();
+  rd.onload=e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      const nombres=[...wb.SheetNames].sort((a,b)=>(/^hoja/i.test(a)?1:0)-(/^hoja/i.test(b)?1:0));
+      const existentes=new Set(S.leads.map(l=>(l.fecha||'')+'|'+(leadTels(l)[0]||l.nombre)));
+      let nuevos=0, omitidos=0, hojas=[];
+      for(const sn of nombres){
+        const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null});
+        const hi=rows.findIndex(r=>r && r.some(c=>String(c||'').toUpperCase().includes('FECHA DE INGRESO')));
+        if(hi<0) continue;
+        const H=rows[hi].map(c=>String(c||'').toUpperCase().trim());
+        const col=(...k)=>H.findIndex(h=>k.some(x=>h===x||h.startsWith(x)));
+        const C={fecha:col('FECHA DE INGRESO'),nombre:col('NOMBRE'),num:col('NUMERO','NÚMERO','TELEFONO','TELÉFONO'),unidad:col('UNIDAD'),asesor:col('ASESOR'),
+          cnc:col('CONTACTADO / NO CONTACTADO'),c:H.findIndex(h=>h==='CONTACTADO'),nc:H.findIndex(h=>h==='NO CONTACTADO'),crm:col('REGISTRADO EN CRM'),est:col('ESTATUS'),obs:col('OBSERVACIONES'),com:col('COMENTARIOS')};
+        let n=0;
+        for(const r of rows.slice(hi+1)){
+          if(!r) continue;
+          const v=i=> i>=0 && r[i]!=null ? String(r[i]).trim() : '';
+          if(!v(C.fecha) && !v(C.nombre) && !v(C.num)) continue;
+          let fecha='';
+          const fr=r[C.fecha];
+          if(typeof fr==='number'){ const p=XLSX.SSF.parse_date_code(fr); fecha=p.y+'-'+pad(p.m)+'-'+pad(p.d); }
+          else if(fr instanceof Date){ fecha=ymd(fr); }
+          else if(fr){ const m=String(fr).match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/); if(m) fecha=(m[3].length===2?'20'+m[3]:m[3])+'-'+pad(m[2])+'-'+pad(m[1]); }
+          let nombre=v(C.nombre).replace(/^no dice\s*\/\s*/i,'').trim(); if(/^(no dice|n\/a|sin nombre)$/i.test(nombre)) nombre='';
+          let asesorRaw=v(C.asesor).replace(/\s+/g,' ').replace(/\bN\s*\/\s*A\b/gi,'').trim();
+          let obsExtra=[];
+          const par=asesorRaw.match(/\(([^)]*)\)/); if(par){ obsExtra.push(par[1]); asesorRaw=asesorRaw.replace(/\([^)]*\)/,'').trim(); }
+          let partes=asesorRaw.split('/').map(x=>x.trim()).filter(Boolean);
+          let asesor = /^(N\/?A|NA|-)$/i.test(partes[0]||'') ? '' : cap(partes[0]||'');
+          if(partes.length>1) obsExtra.push('También registrado con: '+partes.slice(1).map(cap).join(', '));
+          let contacto='';
+          if(C.cnc>=0){ const x=v(C.cnc).toUpperCase(); contacto = x.startsWith('SI')||x==='X' ? 'si' : x.startsWith('NO') ? 'no' : ''; }
+          else { if(v(C.c)) contacto='si'; else if(v(C.nc)) contacto='no'; }
+          const crmv=v(C.crm).toUpperCase(); const crm = crmv.startsWith('SI')?'si':crmv.startsWith('NO')?'no':'';
+          const estatus = normEstatus(v(C.est));
+          const telefono=v(C.num);
+          const k=fecha+'|'+(normTels(telefono)[0]||nombre);
+          if(existentes.has(k)){ omitidos++; continue; }
+          existentes.add(k);
+          if(asesor) ensureAsesor(asesor);
+          const unidad=normUnidad(v(C.unidad));
+          S.leads.push({id:uid(), creado:new Date().toISOString(), importado:sn, fecha, hora:'', nombre:nombre?cap(nombre):'', telefono, unidad,
+            fuente:'Teléfono agencia', campana:'', asesor, contacto, crm, estatus, obs:[v(C.obs),...obsExtra].filter(Boolean).join(' · '), coment:v(C.com)});
+          n++; nuevos++;
+        }
+        hojas.push(sn+': '+n);
+      }
+      save(); render();
+      alert(`Importación lista.\n\n${nuevos} leads nuevos · ${omitidos} omitidos por repetidos (misma fecha y teléfono).\n${hojas.join('\n')}\n\nRevisa «Reparto y equipo» para marcar quién es asesor de piso o digital.`);
+    }catch(err){ console.error(err); alert('No se pudo leer el archivo: '+err.message); }
+  };
+  rd.readAsArrayBuffer(file);
+}
+function normUnidad(x){
+  const u=String(x||'').trim(); if(!u||/^(n\/a|no dice|na|-)$/i.test(u)) return '';
+  const plano=z=>z.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+  const hit=UNIDADES.find(z=>plano(z)===plano(u));
+  return hit || cap(u).replace(/\bHb\b/,'HB').replace(/\bs10\b/i,'S10');
+}
+function normEstatus(x){
+  const u=String(x||'').toUpperCase();
+  if(!u||u==='N/A') return 'Sin estatus';
+  if(u.includes('DESCART')) return 'Descartado';
+  if(u.includes('CADUC')) return 'Lead caducado';
+  if(u.includes('CALIENTE')) return 'Negociación caliente';
+  if(u.includes('VENTA LOGRADA')||u.includes('VENDID')) return 'Venta lograda';
+  if(u.includes('POST')) return 'Post venta';
+  if(u.includes('CITA')) return 'Cita agendada';
+  if(u.includes('PROSPEC')) return 'Prospección';
+  return 'Sin estatus';
+}
+function exportarExcel(){
+  if(typeof XLSX==='undefined'){ toast('No cargó el generador de Excel (requiere internet).'); return; }
+  const wb=XLSX.utils.book_new();
+  const meses=[...new Set(S.leads.map(l=>(l.fecha||'').slice(0,7)))].sort();
+  const cab=['FECHA DE INGRESO','HORA','NOMBRE DEL CLIENTE','NUMERO','UNIDAD DE INTERES','FUENTE','CAMPAÑA','ASESOR ASIGNADO','CONTACTADO / NO CONTACTADO','REGISTRADO EN CRM','ESTATUS CRM','PLANTILLA ENVIADA','MIN. A PRIMER CONTACTO','OBSERVACIONES','COMENTARIOS DE ASESOR'];
+  for(const m of meses){
+    const ls=S.leads.filter(l=>(l.fecha||'').slice(0,7)===m).sort((a,b)=>((a.fecha||'')+(a.hora||'')).localeCompare((b.fecha||'')+(b.hora||'')));
+    const aoa=[[ (mesLabel(m)||'SIN FECHA').toUpperCase() ],['ASIGNACIONES DE CONTACTOS · BDC VENTAS'],cab,
+      ...ls.map(l=>[l.fecha,l.hora,l.nombre||'NO DICE',l.telefono,l.unidad,l.fuente,l.campana,l.asesor||'N/A',l.contacto==='si'?'SI':l.contacto==='no'?'NO':l.contacto==='pendiente'?'PENDIENTE':'',l.crm==='si'?'SI':l.crm==='no'?'NO':'',l.estatus,l.plantilla||'',l.primerIntento?slaMin(l):'',l.obs,l.coment])];
+    const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=cab.map((c,i)=>({wch:[12,7,28,16,16,18,14,16,14,10,18,12,10,50,50][i]}));
+    XLSX.utils.book_append_sheet(wb,ws,(mesLabel(m)||'Sin fecha').toUpperCase().slice(0,31));
+  }
+  if(S.citas.length){ const ws=XLSX.utils.json_to_sheet(S.citas.map(c=>({FECHA:c.fecha,HORA:c.hora,CLIENTE:c.cliente,TELEFONO:c.telefono,UNIDAD:c.unidad,ASESOR:c.asesor,ESTADO:c.estado,'CONFIRMADA POR':c.confirmadaPor,'MOTIVO SI NO SE REALIZO':c.motivo,NOTAS:c.notas}))); XLSX.utils.book_append_sheet(wb,ws,'CITAS'); }
+  if(S.visitas.length){ const ws=XLSX.utils.json_to_sheet(S.visitas.map(v=>({VISITA:v.fecha,CLIENTE:v.cliente,TELEFONO:v.telefono,UNIDAD:v.unidad,ASESOR:v.asesor,'GUIA 1 RAZON 24H':v.guia24?'SI':'NO','VENTANA DESDE':sumarHabiles(v.fecha,4),'VENTANA HASTA':sumarHabiles(v.fecha,10),'CONTACTO GERENTE':v.contacto?.fecha||'',MEDIO:v.contacto?.medio||'',COMENTARIO:v.contacto?.comentario||''}))); XLSX.utils.book_append_sheet(wb,ws,'NO VENDIDOS'); }
+  if(!wb.SheetNames.length){ toast('No hay datos para exportar'); return; }
+  XLSX.writeFile(wb,'Asignaciones BDC '+today()+'.xlsx');
+}
+
+/* =====================================================================
+   Vista: Reparto y equipo
+   ===================================================================== */
+function vReparto(){
+  const hoy=today(), mes=hoy.slice(0,7);
+  const sinAsesor=S.leads.filter(l=>!l.asesor && (l.fecha||'').startsWith(mes) && !INACTIVOS.includes(l.estatus));
+  const ek=hoy; const eq=S.equipo[ek]||{};
+  const digitales=asesoresActivos().filter(a=>a.tipo==='digital');
+  return `
+  <div class="head"><div><h2>Reparto de leads y equipo</h2><p class="muted">Quién recibe leads, con qué regla, y el cumplimiento diario de las asesoras digitales.</p></div></div>
+  <div class="grid g2">
+  <div class="card"><h3>Reglas de reparto</h3>
+    <ol class="small" style="padding-left:18px;margin:0">
+      <li><b>Duplicado vigente:</b> si el teléfono ya está con un asesor y el lead no está descartado ni caducado, se unifica con ese asesor.</li>
+      <li><b>Duplicado descartado o caducado:</b> se crea como nuevo y va a una <b>asesora digital</b>.</li>
+      <li><b>Lead nuevo de CRM, Facebook o sitio web:</b> asesoras digitales.</li>
+      <li><b>Teléfono, WhatsApp, Cronozz, pauta propia o piso:</b> asesores de piso.</li>
+      <li>Dentro del grupo, el turno es para quien tenga <b>menos leads hoy</b>, luego menos en el mes, luego quien lleve más tiempo sin recibir.</li>
+      <li>Solo entran al turno los asesores marcados como <b>disponibles</b> (descanso, vacaciones o cita en curso: desmarcar).</li>
+    </ol>
+    ${sinAsesor.length?`<div class="note warn" style="margin-top:10px">${sinAsesor.length} leads de este mes sin asesor. <button class="btn sm accent" onclick="repartirPendientes()">Repartir automáticamente</button></div>`:''}
+  </div>
+  <div class="card"><h3>Agregar asesor</h3>
+    <form class="form" onsubmit="event.preventDefault(); agregarAsesor(this)">
+      <label class="f">Nombre<input name="nombre" required></label>
+      <label class="f">Tipo${sel('tipo',[['piso','Asesor de piso'],['digital','Asesora digital BDC']],'piso')}</label>
+      <div style="display:flex;align-items:flex-end"><button class="btn primary">Agregar</button></div>
+    </form>
+  </div>
+  </div>
+  <div class="card"><h3>Equipo y carga de leads</h3>
+  ${S.asesores.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Asesor</th><th>Tipo</th><th>Disponible</th><th class="r">Hoy</th><th class="r">Mes</th><th class="r">Sin contactar</th><th class="r">Sin CRM</th><th></th></tr></thead><tbody>
+  ${[...S.asesores].sort((a,b)=>(a.activo===false)-(b.activo===false)||a.tipo.localeCompare(b.tipo)||a.nombre.localeCompare(b.nombre)).map(a=>{
+    const ls=S.leads.filter(l=>l.asesor===a.nombre);
+    return `<tr style="${a.activo===false?'opacity:.55':''}"><td><b>${esc(a.nombre)}</b>${a.activo===false?' <span class="tag">Inactivo</span>':''}</td>
+    <td><select onchange="setAsesor('${a.id}','tipo',this.value)">${[['piso','Piso'],['digital','Digital']].map(([v,lb])=>`<option value="${v}" ${a.tipo===v?'selected':''}>${lb}</option>`).join('')}</select></td>
+    <td><input type="checkbox" ${a.disponible!==false?'checked':''} ${a.activo===false?'disabled':''} onchange="setAsesor('${a.id}','disponible',this.checked)" aria-label="Disponible"></td>
+    <td class="r num">${ls.filter(l=>l.fecha===hoy).length}</td><td class="r num">${ls.filter(l=>(l.fecha||'').startsWith(mes)).length}</td>
+    <td class="r num">${ls.filter(l=>l.contacto==='pendiente').length}</td><td class="r num">${ls.filter(l=>l.contacto==='si'&&l.crm!=='si').length}</td>
+    <td style="white-space:nowrap"><button class="btn sm" onclick="renombrarAsesor('${a.id}')">Renombrar / unir</button> <button class="btn sm" onclick="setAsesor('${a.id}','activo',${a.activo===false})">${a.activo===false?'Reactivar':'Dar de baja'}</button></td></tr>`;}).join('')}
+  </tbody></table></div>`:'<p class="empty">Agrega a tu equipo o importa el Excel de asignaciones.</p>'}
+  </div>
+  <div class="card"><h3>Funciones del asesor digital BDC · ${fmtDL(hoy)}</h3>
+    <p class="small muted">Marca lo que cada asesora digital cumplió hoy. El historial alimenta el reporte PDF.</p>
+    ${digitales.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Función (diaria)</th>${digitales.map(a=>`<th>${esc(a.nombre)}</th>`).join('')}</tr></thead><tbody>
+    ${FUNC_DIGITAL.map(([id,txt])=>`<tr><td>${esc(txt)}</td>${digitales.map(a=>`<td><input type="checkbox" ${eq[a.nombre]?.[id]?'checked':''} data-a="${esc(a.nombre)}" onchange="setEquipo('${ek}',this.dataset.a,'${id}',this.checked)" aria-label="${esc(a.nombre)}"></td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>`:'<p class="empty">Marca como «Digital» a las asesoras digitales en la tabla de equipo.</p>'}
+  </div>`;
+}
+function agregarAsesor(f){ const n=cap(f.elements.nombre.value.trim()); if(!n) return; if(S.asesores.some(a=>a.nombre.toLowerCase()===n.toLowerCase())){ toast('Ya existe'); return; } S.asesores.push({id:uid(),nombre:n,tipo:f.elements.tipo.value,activo:true,disponible:true}); save(); render(); }
+function setAsesor(id,k,v){ const a=S.asesores.find(x=>x.id===id); if(!a) return; a[k]=v; save(); render(); }
+function renombrarAsesor(id){
+  const a=S.asesores.find(x=>x.id===id); if(!a) return;
+  const n=prompt(`Nuevo nombre para «${a.nombre}». Si escribes el nombre de otro asesor existente, se unen (útil para «Jonatan» y «Jonathan»).`, a.nombre);
+  if(!n||!n.trim()) return; const nn=cap(n.trim()); if(nn===a.nombre) return;
+  const otro=S.asesores.find(x=>x.nombre.toLowerCase()===nn.toLowerCase() && x.id!==id);
+  const destino = otro ? otro.nombre : nn;
+  for(const l of S.leads) if(l.asesor===a.nombre) l.asesor=destino;
+  for(const c of S.citas) if(c.asesor===a.nombre) c.asesor=destino;
+  for(const v of S.visitas) if(v.asesor===a.nombre) v.asesor=destino;
+  if(otro) S.asesores=S.asesores.filter(x=>x.id!==id); else a.nombre=nn;
+  save(); render(); toast(otro?'Asesores unidos':'Nombre actualizado');
+}
+function setEquipo(k,nombre,id,v){ S.equipo[k]=S.equipo[k]||{}; S.equipo[k][nombre]=S.equipo[k][nombre]||{}; if(v) S.equipo[k][nombre][id]=true; else delete S.equipo[k][nombre][id]; save(); }
+function repartirPendientes(){
+  const mes=today().slice(0,7);
+  const ls=S.leads.filter(l=>!l.asesor && (l.fecha||'').startsWith(mes) && !INACTIVOS.includes(l.estatus)).sort((a,b)=>((a.fecha||'')+(a.hora||'')).localeCompare((b.fecha||'')+(b.hora||'')));
+  if(!ls.length) return;
+  const plan=[];
+  for(const l of ls){ const s=sugerirAsesor(l); if(s.asesor){ l.asesor=s.asesor; l.asignado=new Date().toISOString(); plan.push(`${l.nombre||l.telefono} → ${s.asesor}`); } }
+  if(!plan.length){ toast('No hay asesores disponibles'); return; }
+  if(!confirm(`Se asignarán ${plan.length} leads:\n\n${plan.slice(0,25).join('\n')}${plan.length>25?'\n…':''}\n\n¿Confirmar?`)){ S=load(); render(); return; }
+  save(); render(); toast(`${plan.length} leads asignados`);
+}
+
+/* =====================================================================
+   Vista: Citas
+   ===================================================================== */
+function vCitas(){
+  const hoy=today(); const desde=U.citaDesde||addDays(hoy,-7);
+  const cs=S.citas.filter(c=>c.fecha>=desde).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+  const mes=hoy.slice(0,7); const cm=S.citas.filter(c=>(c.fecha||'').startsWith(mes));
+  const cumplidas=cm.filter(c=>c.estado==='Cumplida').length, pasadas=cm.filter(c=>c.fecha<hoy && !['Cancelada','Reprogramada'].includes(c.estado)).length;
+  const sinConf=S.citas.filter(c=>c.fecha===addDays(hoy,1) && c.estado==='Agendada').length;
+  return `
+  <div class="head"><div><h2>Citas</h2><p class="muted">Agenda, confirmación y listado diario por correo (Estándar 4.1.3).</p></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="editCita()">+ Nueva cita</button><button class="btn accent" onclick="enviarListado('${addDays(hoy,1)}')">Listado de mañana</button><button class="btn" onclick="enviarListado('${hoy}',true)">Actualización de hoy</button></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="v num">${cm.length}</div><div class="l">Citas agendadas en ${MESES[+mes.slice(5)-1]}</div><div class="s muted">Referencia: 6/día industria · 10/día los mejores</div></div>
+    <div class="kpi ${pasadas&&pct(cumplidas,pasadas)<60?'warn':'good'}"><div class="v num">${pctS(cumplidas,pasadas)}</div><div class="l">Cumplimiento (citas ya vencidas)</div></div>
+    <div class="kpi ${sinConf?'warn':'good'}"><div class="v num">${sinConf}</div><div class="l">Citas de mañana sin confirmar</div></div>
+  </div>
+  <div class="toolbar"><label class="small muted">Desde <input type="date" value="${desde}" onchange="U.citaDesde=this.value; render()"></label></div>
+  ${cs.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Teléfono</th><th>Unidad</th><th>Asesor</th><th>Estado</th><th>Confirmada por</th><th></th></tr></thead><tbody>
+  ${cs.map(c=>`<tr><td>${fmtD(c.fecha)}</td><td class="num">${esc(c.hora)}</td><td>${esc(c.cliente)}</td><td class="num">${esc(c.telefono)}</td><td>${esc(c.unidad)}</td><td>${esc(c.asesor)}</td>
+   <td><select onchange="setCita('${c.id}','estado',this.value)">${CITA_ESTADOS.map(e=>`<option ${e===c.estado?'selected':''}>${e}</option>`).join('')}</select></td>
+   <td class="small">${esc(c.confirmadaPor||'')}</td>
+   <td style="white-space:nowrap"><button class="btn sm" onclick="tplCita('${c.id}','t-cita')">Confirmar</button> <button class="btn sm" onclick="editCita('${c.id}')">Editar</button></td></tr>`).join('')}
+  </tbody></table></div>`:'<div class="card"><p class="empty">Sin citas en el periodo.</p></div>'}`;
+}
+function editCita(id, pre){
+  const c = id ? S.citas.find(x=>x.id===id) : Object.assign({id:'',fecha:addDays(today(),1),hora:'',cliente:'',telefono:'',unidad:'',asesor:'',estado:'Agendada',confirmadaPor:'',motivo:'',notas:'',leadId:''}, pre||{});
+  if(!c) return;
+  openDlg(`<form id="citaForm" onsubmit="event.preventDefault(); guardarCita('${c.id}')">
+  <div class="dh"><h3>${c.id?'Editar cita':'Nueva cita'}</h3><button type="button" class="btn sm" onclick="closeDlg()">Cerrar</button></div>
+  <div class="db"><div class="form">
+    <label class="f">Fecha<input type="date" name="fecha" value="${esc(c.fecha)}" required></label>
+    <label class="f">Hora<input type="time" name="hora" value="${esc(c.hora)}" required step="900"></label>
+    <label class="f">Cliente<input name="cliente" value="${esc(c.cliente)}" required></label>
+    <label class="f">Teléfono<input name="telefono" value="${esc(c.telefono)}" inputmode="tel"></label>
+    <label class="f">Unidad<input name="unidad" list="dlU2" value="${esc(c.unidad)}"></label>
+    <label class="f">Asesor de ventas${sel('asesor',asesoresActivos().map(a=>a.nombre),c.asesor,'—')}</label>
+    <label class="f">Estado${sel('estado',CITA_ESTADOS,c.estado)}</label>
+    <label class="f">Confirmada por<input name="confirmadaPor" value="${esc(c.confirmadaPor)}"></label>
+    <label class="f full">Si la cita NO se realizó, ¿por qué?<input name="motivo" value="${esc(c.motivo)}"></label>
+    <label class="f full">Notas / comentarios del Gerente BDC<textarea name="notas">${esc(c.notas)}</textarea></label>
+  </div><datalist id="dlU2">${UNIDADES.map(u=>`<option value="${esc(u)}">`).join('')}</datalist>
+  <p class="small muted" style="margin-top:8px">Tip de la guía telefónica: ofrece dos opciones de hora y usa :15 o :45 («para no hacerlo esperar»).</p></div>
+  <div class="df">${c.id?`<button type="button" class="btn danger" onclick="borrarCita('${c.id}')">Eliminar</button>`:''}<button class="btn primary">Guardar</button></div>
+  <input type="hidden" name="leadId" value="${esc(c.leadId||'')}"></form>`);
+}
+function guardarCita(id){
+  const f=$('#citaForm'); const g=n=>f.elements[n].value.trim();
+  let c = id ? S.citas.find(x=>x.id===id) : null;
+  if(!c){ c={id:uid(), creada:new Date().toISOString()}; S.citas.push(c); }
+  Object.assign(c,{fecha:g('fecha'),hora:g('hora'),cliente:g('cliente'),telefono:g('telefono'),unidad:g('unidad'),asesor:g('asesor'),estado:g('estado'),confirmadaPor:g('confirmadaPor'),motivo:g('motivo'),notas:g('notas'),leadId:g('leadId')});
+  if(c.leadId){ const l=S.leads.find(x=>x.id===c.leadId); if(l && ['Nuevo','Prospección','Sin estatus'].includes(l.estatus)) l.estatus='Cita agendada'; }
+  save(); closeDlg(); render();
+  if(c.fecha===today() && !id) toast('Cita para hoy: envía la actualización del listado'); else toast('Cita guardada');
+}
+function setCita(id,k,v){ const c=S.citas.find(x=>x.id===id); if(!c) return; c[k]=v; if(k==='estado'&&v==='Confirmada'&&!c.confirmadaPor) c.confirmadaPor=S.config.remitente; save(); render(); }
+function borrarCita(id){ if(!confirm('¿Eliminar la cita?')) return; S.citas=S.citas.filter(c=>c.id!==id); save(); closeDlg(); render(); }
+function citaDesdeLead(id){ const l=S.leads.find(x=>x.id===id); closeDlg(); editCita(null,{cliente:l.nombre,telefono:l.telefono,unidad:l.unidad,asesor:l.asesor,leadId:l.id}); }
+function listadoTexto(fecha, actualizacion){
+  const cs=S.citas.filter(c=>c.fecha===fecha && !['Cancelada','Reprogramada'].includes(c.estado)).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
+  const asunto=`${actualizacion?'ACTUALIZACIÓN · ':''}Listado de citas BDC Ventas · ${fmtDL(fecha)}`;
+  let cuerpo=`Buen día equipo:\n\n${actualizacion?'Les comparto la actualización del listado de citas de hoy':'Les comparto el listado de citas agendadas para el '+fmtDL(fecha)}:\n\n`;
+  if(!cs.length) cuerpo+='Sin citas registradas.\n';
+  cs.forEach((c,i)=>{ cuerpo+=`${i+1}. ${c.hora||'--:--'} h · ${c.cliente} · ${c.unidad||'unidad por definir'} · Asesor: ${c.asesor||'por asignar'} · Tel. ${c.telefono||'—'} · ${c.estado}\n`; });
+  cuerpo+=`\nTotal: ${cs.length} citas.\nHostess: favor de recibir a los clientes y avisar al asesor asignado.\n\nSaludos,\n${S.config.remitente}\n${S.config.puesto}\n${S.config.agencia}`;
+  return {asunto,cuerpo,n:cs.length};
+}
+function enviarListado(fecha, act){
+  const t=listadoTexto(fecha, act);
+  const to=(S.config.correos||'').split(/[,;\s]+/).filter(Boolean).join(',');
+  const mail=`mailto:${to}?subject=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo)}`;
+  openDlg(`<div class="dh"><h3>${esc(t.asunto)}</h3><button type="button" class="btn sm" onclick="closeDlg()">Cerrar</button></div>
+  <div class="db">${to?`<p class="small muted">Para: ${esc(to)}</p>`:'<div class="note warn">Configura los correos de Hostess, Asesores, Gerente de Ventas y F&amp;I en Ajustes.</div>'}
+  <div class="preview" style="margin-top:8px">${esc(t.cuerpo)}</div></div>
+  <div class="df"><button class="btn" onclick="copyText(${esc(JSON.stringify(t.asunto+'\n\n'+t.cuerpo))})">Copiar</button><a class="btn primary" href="${esc(mail)}" onclick="marcarListado('${fecha}')">Abrir en correo</a></div>`);
+}
+function marcarListado(fecha){ const k='d:'+today(); S.checks[k]=S.checks[k]||{}; S.checks[k].d5=new Date().toISOString(); S.checks.listados=S.checks.listados||{}; S.checks.listados[fecha]=new Date().toISOString(); save(); }
+
+/* =====================================================================
+   Vista: No vendidos
+   ===================================================================== */
+function estadoVisita(v){
+  const hoy=today(); const desde=sumarHabiles(v.fecha,4), hasta=sumarHabiles(v.fecha,10);
+  if(v.negCaliente) return {k:'excluido', tag:'<span class="tag">Neg. caliente (no aplica)</span>', desde, hasta};
+  if(v.contacto){ const ok=v.contacto.fecha>=desde && v.contacto.fecha<=hasta; return {k:'hecho', tag:`<span class="tag ${ok?'good':'warn'}">${ok?'Hecho en ventana':'Hecho fuera de ventana'}</span>`, desde, hasta}; }
+  if(hoy<desde) return {k:'antes', tag:`<span class="tag info">Desde ${fmtD(desde)}</span>`, desde, hasta};
+  if(hoy>hasta) return {k:'vencido', tag:'<span class="tag bad">Vencido</span>', desde, hasta};
+  if(hoy===hasta) return {k:'ultimo', tag:'<span class="tag bad">Último día</span>', desde, hasta};
+  return {k:'ventana', tag:`<span class="tag warn">En ventana hasta ${fmtD(hasta)}</span>`, desde, hasta};
+}
+function vNoVend(){
+  const vs=S.visitas.map(v=>({v,st:estadoVisita(v)})).sort((a,b)=>{ const o={vencido:0,ultimo:1,ventana:2,antes:3,hecho:4,excluido:5}; return o[a.st.k]-o[b.st.k] || b.v.fecha.localeCompare(a.v.fecha); });
+  const mes=today().slice(0,7); const vm=S.visitas.filter(v=>v.fecha.startsWith(mes)&&!v.negCaliente);
+  const g24=vm.filter(v=>v.guia24).length, okV=vm.filter(v=>v.contacto && estadoVisita(v).k==='hecho' && v.contacto.fecha>=sumarHabiles(v.fecha,4) && v.contacto.fecha<=sumarHabiles(v.fecha,10)).length;
+  return `
+  <div class="head"><div><h2>Clientes no vendidos (fresh-up)</h2><p class="muted">Visitas sin solicitud de crédito ni anticipo. El asesor aplica la Guía de una razón a las 24 h y el Gerente contacta del día hábil 4 al 10 (Estándar 4.1.3).</p></div>
+  <button class="btn primary" onclick="editVisita()">+ Registrar visita</button></div>
+  <div class="kpis">
+    <div class="kpi"><div class="v num">${vm.length}</div><div class="l">Visitas no vendidas este mes</div></div>
+    <div class="kpi ${pct(g24,vm.length)<100&&vm.length?'warn':'good'}"><div class="v num">${pctS(g24,vm.length)}</div><div class="l">Con guía de una razón 24 h</div></div>
+    <div class="kpi ${pct(okV,vm.length)<100&&vm.length?'warn':'good'}"><div class="v num">${pctS(okV,vm.length)}</div><div class="l">Contactadas en ventana 4-10</div></div>
+  </div>
+  ${vs.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Visita</th><th>Cliente</th><th>Teléfono</th><th>Unidad</th><th>Asesor</th><th>Guía 24 h</th><th>Ventana</th><th>Estado</th><th></th></tr></thead><tbody>
+  ${vs.map(({v,st})=>`<tr><td>${fmtD(v.fecha)}</td><td>${esc(v.cliente)}</td><td class="num">${esc(v.telefono)}</td><td>${esc(v.unidad)}</td><td>${esc(v.asesor)}</td>
+  <td><input type="checkbox" ${v.guia24?'checked':''} onchange="setVisita('${v.id}','guia24',this.checked)" aria-label="Guía 24 h"></td>
+  <td class="small">${fmtD(st.desde)} → ${fmtD(st.hasta)}</td><td>${st.tag}${v.contacto?`<br><span class="small muted">${fmtD(v.contacto.fecha)} · ${esc(v.contacto.medio)}: ${esc(v.contacto.comentario)}</span>`:''}</td>
+  <td style="white-space:nowrap"><button class="btn sm" onclick="scnv('${v.id}')">SCNV</button> <button class="btn sm" onclick="editVisita('${v.id}')">Editar</button></td></tr>`).join('')}
+  </tbody></table></div>`:'<div class="card"><p class="empty">Registra las visitas del control de piso que no compraron.</p></div>'}`;
+}
+function editVisita(id){
+  const v = id ? S.visitas.find(x=>x.id===id) : {id:'',fecha:today(),cliente:'',telefono:'',unidad:'',asesor:'',guia24:false,negCaliente:false,contacto:null};
+  if(!v) return;
+  openDlg(`<form id="visForm" onsubmit="event.preventDefault(); guardarVisita('${v.id}')">
+  <div class="dh"><h3>${v.id?'Editar visita':'Visita no vendida'}</h3><button type="button" class="btn sm" onclick="closeDlg()">Cerrar</button></div>
+  <div class="db"><div class="form">
+    <label class="f">Fecha de visita<input type="date" name="fecha" value="${esc(v.fecha)}" required></label>
+    <label class="f">Cliente<input name="cliente" value="${esc(v.cliente)}" required></label>
+    <label class="f">Teléfono<input name="telefono" value="${esc(v.telefono)}"></label>
+    <label class="f">Unidad<input name="unidad" list="dlU3" value="${esc(v.unidad)}"></label>
+    <label class="f">Asesor${sel('asesor',asesoresActivos().map(a=>a.nombre),v.asesor,'—')}</label>
+    <label class="f"><span><input type="checkbox" name="guia24" ${v.guia24?'checked':''}> Guía de una razón aplicada (24 h)</span></label>
+    <label class="f"><span><input type="checkbox" name="negCaliente" ${v.negCaliente?'checked':''}> Está en negociación caliente (no se envía SCNV)</span></label>
+  </div>
+  <h3 style="margin-top:14px">Contacto del Gerente (día 4 a 10)</h3>
+  <div class="form">
+    <label class="f">Fecha<input type="date" name="cfecha" value="${esc(v.contacto?.fecha||'')}"></label>
+    <label class="f">Medio${sel('cmedio',['WhatsApp','Llamada'],v.contacto?.medio||'WhatsApp')}</label>
+    <label class="f full">Respuesta / comentario (registrar también en CRM)<textarea name="ccom">${esc(v.contacto?.comentario||'')}</textarea></label>
+  </div><datalist id="dlU3">${UNIDADES.map(u=>`<option value="${esc(u)}">`).join('')}</datalist></div>
+  <div class="df">${v.id?`<button type="button" class="btn danger" onclick="borrarVisita('${v.id}')">Eliminar</button>`:''}<button class="btn primary">Guardar</button></div></form>`);
+}
+function guardarVisita(id){
+  const f=$('#visForm'); const g=n=>f.elements[n].value.trim();
+  let v = id ? S.visitas.find(x=>x.id===id) : null;
+  if(!v){ v={id:uid()}; S.visitas.push(v); }
+  Object.assign(v,{fecha:g('fecha'),cliente:g('cliente'),telefono:g('telefono'),unidad:g('unidad'),asesor:g('asesor'),guia24:f.elements.guia24.checked,negCaliente:f.elements.negCaliente.checked,
+    contacto: g('cfecha') ? {fecha:g('cfecha'),medio:g('cmedio'),comentario:g('ccom')} : null});
+  save(); closeDlg(); render(); toast('Visita guardada');
+}
+function setVisita(id,k,val){ const v=S.visitas.find(x=>x.id===id); if(v){ v[k]=val; save(); } }
+function borrarVisita(id){ if(!confirm('¿Eliminar la visita?')) return; S.visitas=S.visitas.filter(v=>v.id!==id); save(); closeDlg(); render(); }
+function scnv(id){
+  const v=S.visitas.find(x=>x.id===id); if(!v) return;
+  const t=S.plantillas.find(p=>p.id==='t-scnv')||S.plantillas[0];
+  const txt=llenar(t.texto,{cliente:v.cliente,asesor:v.asesor,unidad:v.unidad||'unidad'});
+  const wa=waLink(v.telefono,txt);
+  openDlg(`<div class="dh"><h3>SCNV · ${esc(v.cliente)}</h3><button type="button" class="btn sm" onclick="closeDlg()">Cerrar</button></div>
+  <div class="db"><p class="small muted">Actividad en CRM: «MANDAR WHATSAPP AL PROSPECTO PARA APLICAR DIÁLOGO DE UNA RAZÓN». Si no tiene WhatsApp, llamar.</p><div class="preview">${esc(txt)}</div></div>
+  <div class="df"><button class="btn" onclick="copyText(${esc(JSON.stringify(txt))})">Copiar</button>${wa?`<a class="btn primary" target="_blank" rel="noopener" href="${esc(wa)}" onclick="registrarScnv('${v.id}')">Abrir WhatsApp</a>`:''}<button class="btn" onclick="registrarScnv('${v.id}','Llamada'); closeDlg(); render()">Registrar llamada</button></div>`);
+}
+function registrarScnv(id, medio){ const v=S.visitas.find(x=>x.id===id); if(!v) return; if(!v.contacto) v.contacto={fecha:today(),medio:medio||'WhatsApp',comentario:'Mensaje enviado, en espera de respuesta'}; save(); }
+
+/* =====================================================================
+   Vista: Plantillas y guion
+   ===================================================================== */
+function varsLead(l){
+  const c = l ? S.citas.filter(x=>x.leadId===l.id || (l.telefono && normTels(x.telefono)[0]===leadTels(l)[0])).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora))[0] : null;
+  return {cliente:l?.nombre||'', asesor:l?.asesor||S.config.remitente, unidad:l?.unidad||'', fecha_cita:c?fmtDL(c.fecha):'', hora_cita:c?.hora||''};
+}
+function llenar(txt, v){
+  const all=Object.assign({agencia:S.config.agencia, remitente:S.config.remitente, puesto:S.config.puesto, telefono_agencia:S.config.telefono, direccion:S.config.direccion}, v||{});
+  return txt.replace(/\{(\w+)\}/g,(m,k)=> all[k]!=null && all[k]!=='' ? all[k] : (k==='cliente'?'':m)).replace(/Hola ,/g,'Hola,').replace(/^, /gm,'').replace(/\s+,/g,',');
+}
+function vPlantillas(){
+  const t=S.plantillas.find(p=>p.id===U.tplId)||S.plantillas[0];
+  const cats=[...new Set(S.plantillas.map(p=>p.cat))];
+  const recientes=[...S.leads].sort((a,b)=>((b.fecha||'')+(b.hora||'')).localeCompare((a.fecha||'')+(a.hora||''))).slice(0,150);
+  const lead=S.leads.find(l=>l.id===U.tplLead);
+  const txt=t?llenar(t.texto,varsLead(lead)):'';
+  const wa=lead?waLink(lead.telefono,txt.replace(/^Asunto:.*\n+/,'')):'';
+  return `
+  <div class="head"><div><h2>Plantillas de seguimiento</h2><p class="muted">Mensajes listos para WhatsApp o correo. Variables: {cliente} {asesor} {unidad} {fecha_cita} {hora_cita} {agencia} {remitente} {puesto} {telefono_agencia} {direccion}</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="nuevaPlantilla()">+ Nueva plantilla</button><button class="btn" onclick="if(confirm('¿Restaurar las plantillas predeterminadas? Se pierden tus cambios.')){S.plantillas=defaultTemplates(); save(); render();}">Restaurar</button></div></div>
+  <div class="grid g2">
+    <div class="card"><h3>Plantillas</h3>
+      ${cats.map(c=>`<p class="small muted" style="margin-top:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">${esc(c)}</p>
+      <div class="subtabs">${S.plantillas.filter(p=>p.cat===c).map(p=>`<button class="${p.id===t?.id?'on':''}" onclick="U.tplId='${p.id}'; render()">${esc(p.titulo)}</button>`).join('')}</div>`).join('')}
+    </div>
+    ${t?`<div class="card"><h3>${esc(t.titulo)} <span class="tag">${esc(t.canal)}</span></h3>
+      <label class="f">Cliente para llenar las variables
+        <select onchange="U.tplLead=this.value; render()"><option value="">— Sin cliente (vista general) —</option>${recientes.map(l=>`<option value="${l.id}" ${l.id===U.tplLead?'selected':''}>${esc((l.nombre||'Sin nombre')+' · '+l.telefono+' · '+(l.unidad||''))}</option>`).join('')}</select></label>
+      <div class="preview" style="margin-top:10px">${esc(txt)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn" onclick="copyText(${esc(JSON.stringify(txt))}); marcaPlantilla()">Copiar</button>
+        ${wa?`<a class="btn primary" target="_blank" rel="noopener" href="${esc(wa)}" onclick="marcaPlantilla()">Abrir WhatsApp</a>`:''}
+      </div>
+      <details style="margin-top:12px"><summary class="small">Editar plantilla</summary>
+        <form class="form" style="margin-top:8px" onsubmit="event.preventDefault(); guardarPlantilla('${t.id}', this)">
+          <label class="f">Título<input name="titulo" value="${esc(t.titulo)}"></label>
+          <label class="f">Categoría<input name="cat" value="${esc(t.cat)}"></label>
+          <label class="f">Canal${sel('canal',['WhatsApp','Correo','SMS','Llamada'],t.canal)}</label>
+          <label class="f full">Texto<textarea name="texto" style="min-height:160px">${esc(t.texto)}</textarea></label>
+          <div class="full" style="display:flex;gap:8px"><button class="btn primary">Guardar</button><button type="button" class="btn danger" onclick="if(confirm('¿Eliminar plantilla?')){S.plantillas=S.plantillas.filter(p=>p.id!=='${t.id}'); U.tplId=S.plantillas[0]?.id; save(); render();}">Eliminar</button></div>
+        </form></details>
+      <p class="small muted" style="margin-top:10px">Revisa las plantillas al menos una vez al año para ajustarlas al mercado (mejores prácticas CRM). Pregunta algo útil («¿mañana o tarde?»), nunca «¿sigue interesado?».</p>
+    </div>`:''}
+  </div>
+  ${guionHTML()}`;
+}
+function marcaPlantilla(){ const l=S.leads.find(x=>x.id===U.tplLead); if(l && (l.contacto==='no'||l.contacto==='pendiente')){ l.plantilla=today(); save(); } }
+function guardarPlantilla(id,f){ const t=S.plantillas.find(p=>p.id===id); Object.assign(t,{titulo:f.elements.titulo.value.trim(),cat:f.elements.cat.value.trim()||'General',canal:f.elements.canal.value,texto:f.elements.texto.value}); save(); render(); toast('Plantilla guardada'); }
+function nuevaPlantilla(){ const t={id:uid(),cat:'General',canal:'WhatsApp',titulo:'Nueva plantilla',texto:'Hola {cliente}, soy {asesor} de {agencia}…'}; S.plantillas.push(t); U.tplId=t.id; save(); render(); }
+function usarPlantilla(leadId){ U.tplLead=leadId; const l=S.leads.find(x=>x.id===leadId); U.tplId = l && l.contacto==='no' ? 't-nc1' : (U.tplId||'t-nc1'); closeDlg(); location.hash='#plantillas'; render(); }
+function tplCita(citaId, tplId){
+  const c=S.citas.find(x=>x.id===citaId); if(!c) return; const t=S.plantillas.find(p=>p.id===tplId);
+  const txt=llenar(t.texto,{cliente:c.cliente,asesor:c.asesor,unidad:c.unidad,fecha_cita:fmtDL(c.fecha),hora_cita:c.hora});
+  const wa=waLink(c.telefono,txt);
+  openDlg(`<div class="dh"><h3>${esc(t.titulo)} · ${esc(c.cliente)}</h3><button class="btn sm" onclick="closeDlg()">Cerrar</button></div><div class="db"><div class="preview">${esc(txt)}</div></div>
+  <div class="df"><button class="btn" onclick="copyText(${esc(JSON.stringify(txt))})">Copiar</button>${wa?`<a class="btn" target="_blank" rel="noopener" href="${esc(wa)}">Abrir WhatsApp</a>`:''}<button class="btn primary" onclick="setCita('${c.id}','estado','Confirmada'); closeDlg()">Marcar confirmada</button></div>`);
+}
+
+/* ---------- Guion telefónico interactivo (EOD4.1-GTI) ---------- */
+function guionHTML(){
+  const G=U.guion;
+  const ch=(k,opts)=>`<div class="choice">${opts.map(([v,lb])=>`<button type="button" class="${G[k]===v?'on':''}" onclick="U.guion['${k}']='${v}'; render()">${esc(lb)}</button>`).join('')}</div>`;
+  const inp=(k,ph,type)=>`<input ${type?`type="${type}"`:''} value="${esc(G[k]||'')}" placeholder="${esc(ph)}" oninput="U.guion['${k}']=this.value; renderGuionPreview()">`;
+  return `
+  <div class="card" style="margin-top:14px"><h3>Guion telefónico para contactos digitales (EOD 4.1-GTI)</h3>
+  <p class="small muted">Úsalo en vivo durante la llamada: llena los datos y al final crea la cita con un clic. Las técnicas de escucha activa, TED y SPIN vienen de la guía «Preguntar, observar y escuchar».</p>
+  <div class="grid g2">
+  <div>
+    <div class="form"><label class="f">Le atiende${inp('bdc','Tu nombre')}</label><label class="f">Cliente${inp('cliente','Nombre (pregúntalo en el paso 7)')}</label><label class="f">Teléfono${inp('tel','Número')}</label><label class="f">Modelo de interés${inp('modelo','Ej. Aveo Sedán')}</label></div>
+    <div class="step"><b class="n">1</b><b>Introducción y cumplido.</b> «Buenos días, le atiende <i>${esc(G.bdc||'___')}</i>. ¿Es buen momento para tomar mi llamada? Le llamo respecto a su solicitud de información de <i>${esc(G.modelo||'___')}</i>». Haz un cumplido sincero por su elección.
+      ${ch('version',[['con','Con versión específica'],['sin','Sin versión específica']])}
+      <p class="small muted">${G.version==='sin'?'Pregunta por el equipo que desea (1-4) y tonalidad clara u oscura.':'«¿Está viendo nuestro sitio ahora? Mientras reviso la disponibilidad, ¿le interesaría algo similar? Dígame qué está buscando para darle las opciones adecuadas».'}</p></div>
+    <div class="step"><b class="n">2</b><b>Repite el equipo.</b> «Entonces lo que usted desea es un <i>${esc(G.modelo||'___')}</i>… ¿correcto?» <span class="small muted">(Parafrasear = escucha activa.)</span></div>
+    <div class="step"><b class="n">3</b><b>Patrón de interrupción</b> si no estás seguro de la disponibilidad: «Se me acaba de ocurrir algo, ¿me puede esperar un momento por favor?»</div>
+    <div class="step"><b class="n">4</b><b>Disponibilidad</b>${ch('disp',[['tiene','Lo tiene'],['similar','Similar'],['no','No lo tiene (nuevo)']])}
+      <p class="small">${G.disp==='tiene'?'«¡Buenas noticias! Tenemos la unidad exacta… Necesitamos actuar pronto…»':G.disp==='similar'?'«¡Buenas noticias! Tenemos varias opciones que cumplen con sus necesidades… Necesitamos actuar pronto…»':G.disp==='no'?'«¿Necesita comprar esa unidad hoy? ¿Está bien decidido por ese modelo y no quiere ver otras opciones? ¿Aún si esto tomará tiempo? ¿Cuándo sería el mejor momento para reunirnos y empezar la planeación?»':'<span class="muted">Elige una opción.</span>'}</p>
+      <p><b>Cierre con alternativas:</b> «¿Cuándo sería el mejor momento para reunirnos y mostrarle el <i>${esc(G.modelo||'___')}</i>?»</p>
+      ${ch('dia',[['hoy','¿Hoy?'],['manana','¿Mañana?']])}${ch('franja',[['am','Por la mañana'],['pm','Por la tarde']])}
+      <div class="form" style="margin-top:6px"><label class="f">Hora acordada (:15 o :45 «para no hacerlo esperar»)${inp('hora','','time')}</label><label class="f">Fecha${inp('fecha','','date')}</label></div></div>
+    <div class="step"><b class="n">5</b><b>Datos de contacto.</b> «¿Tiene una pluma a la mano? Lo espero…» Proporciona tu información y reitera la cita.</div>
+    <div class="step"><b class="n">6</b><b>Confirmación.</b> «Le estoy enviando una notificación de nuestra cita con dirección y mi contacto. ¿Prefiere correo o mensaje de texto?» ¿Sabe dónde estamos? ¿De dónde viene? (mapa mental)
+      ${ch('medio',[['WhatsApp','WhatsApp / SMS'],['Correo','Correo']])}<div class="form" style="margin-top:6px"><label class="f">¿De dónde viene?${inp('viene','Colonia / ciudad')}</label><label class="f">Correo${inp('correo','opcional')}</label></div></div>
+    <div class="step"><b class="n">7</b><b>Nombre.</b> «Por cierto, ¿su nombre es…? ¿y la mejor manera de localizarlo es…?»</div>
+    <div class="step"><b class="n">8</b><b>Cortesía.</b> «Si se demora o tarda, ¿me podría llamar por favor? <i>(pausa)</i> Yo haría lo mismo por usted por cortesía. De hecho, si algo sucede y no puedo localizarlo en este número, ¿cuál sería la siguiente mejor manera?»
+      <div class="form" style="margin-top:6px"><label class="f">Otro teléfono / medio${inp('alt','')}</label></div></div>
+    <div class="step"><b class="n">✓</b><b>Cierre inteligente:</b> «Gracias por la oportunidad. Estoy seguro que le gustará el <i>${esc(G.modelo||'___')}</i>».</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="guionACita()">Crear cita con estos datos</button><button class="btn" onclick="U.guion={}; render()">Limpiar guion</button></div>
+  </div>
+  <div>
+    <div class="note"><b>Escucha activa en BDC</b><br>Sin contacto visual, la voz es 38 % del impacto. Sonríe al hablar, usa «entiendo / comprendo», aplica el espejo vocal y la regla de 3 segundos antes de responder.</div>
+    <div class="note" style="margin-top:8px"><b>Señales de voz y qué hacer</b><br>• Habla rápido → tiene prisa: datos clave de inmediato.<br>• Habla bajo → si es timidez, sé cálido; si es falta de privacidad, sé breve.<br>• Suspira → cansancio: «entiendo que ha sido un proceso largo», ofrece la opción más sencilla.<br>• Mucho ruido → frases cortas y claras, sube un poco la voz.</div>
+    <div class="note" style="margin-top:8px"><b>TED</b> si el cliente es reservado: <b>Cuénteme</b> qué está buscando · <b>Explíqueme</b> qué es lo que más le gusta · <b>Descríbame</b> qué es indispensable para viajar cómodos.</div>
+    <div class="note warn" style="margin-top:8px"><b>SPIN para asegurar que asista a la cita</b><br><b>S</b> ¿Qué auto maneja hoy y cuánto recorre al día? · <b>P</b> ¿Algún inconveniente con espacio o consumo? · <b>I</b> Si sigue así, ¿cuánto gastará de más al final del año? · <b>N</b> ¿Cómo cambiaría si tuviera un auto que lo resuelva? La clave está en la <b>Implicación</b>.</div>
+    <h3 style="margin-top:14px">Resumen de la llamada</h3><div class="preview" id="guionPrev"></div>
+  </div></div></div>`;
+}
+function renderGuionPreview(){
+  const el=$('#guionPrev'); if(!el) return; const G=U.guion;
+  el.textContent=`Cliente: ${G.cliente||'—'}\nTeléfono: ${G.tel||'—'}  ·  Alterno: ${G.alt||'—'}\nModelo: ${G.modelo||'—'} (${G.version==='sin'?'sin versión':'con versión'})\nDisponibilidad: ${({tiene:'Lo tiene',similar:'Similar',no:'No lo tiene'})[G.disp]||'—'}\nCita: ${G.fecha?fmtDL(G.fecha):(G.dia==='hoy'?'hoy':G.dia==='manana'?'mañana':'—')} ${G.hora||''} ${G.franja?('('+(G.franja==='am'?'mañana':'tarde')+')'):''}\nConfirmación por: ${G.medio||'—'} ${G.correo||''}\nViene de: ${G.viene||'—'}\nAtendió: ${G.bdc||'—'}`;
+}
+function guionACita(){
+  const G=U.guion; const fecha=G.fecha || (G.dia==='hoy'?today():addDays(today(),1));
+  const tel=G.tel||''; const prev=tel?matchesFor(tel,null)[0]:null;
+  editCita(null,{fecha,hora:G.hora||'',cliente:G.cliente||'',telefono:tel,unidad:G.modelo||'',asesor:prev?.asesor||'',leadId:prev?.id||'',notas:[G.viene?'Viene de '+G.viene:'',G.alt?'Alterno: '+G.alt:'',G.medio?'Confirmar por '+G.medio:'',G.bdc?'Agendó: '+G.bdc:''].filter(Boolean).join(' · ')});
+}
+
+/* =====================================================================
+   Vista: Análisis y PDF
+   ===================================================================== */
+function stats(mes){
+  const ls=S.leads.filter(l=>(l.fecha||'').startsWith(mes)); const dups=dupIndex();
+  const n=ls.length, c=k=>ls.filter(k).length;
+  const porAsesor={};
+  for(const l of ls){ const a=l.asesor||'— Sin asesor —'; const o=porAsesor[a]=porAsesor[a]||{a,n:0,si:0,no:0,crm:0,cal:0,venta:0,desc:0,tiempos:[]}; o.n++; if(l.contacto==='si')o.si++; if(l.contacto==='no')o.no++; if(l.crm==='si')o.crm++; if(l.estatus==='Negociación caliente')o.cal++; if(['Venta lograda','Post venta'].includes(l.estatus))o.venta++; if(INACTIVOS.includes(l.estatus))o.desc++; if(l.primerIntento&&l.hora) o.tiempos.push(slaMin(l)); }
+  const cnt=(f)=>{ const m={}; ls.forEach(l=>{ const k=f(l)||'—'; m[k]=(m[k]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
+  const tiempos=ls.filter(l=>l.primerIntento&&l.hora).map(slaMin);
+  const cm=S.citas.filter(x=>(x.fecha||'').startsWith(mes));
+  return { mes, ls, n, dups,
+    asesor:c(l=>l.asesor), si:c(l=>l.contacto==='si'), no:c(l=>l.contacto==='no'), sinDato:c(l=>!l.contacto||l.contacto==='pendiente'),
+    crm:c(l=>l.crm==='si'), siSinCrm:c(l=>l.contacto==='si'&&l.crm!=='si'), sinNombre:c(l=>!l.nombre), dup:c(l=>dups.has(l.id)),
+    cal:c(l=>l.estatus==='Negociación caliente'), venta:c(l=>['Venta lograda','Post venta'].includes(l.estatus)), plantilla:c(l=>l.contacto==='no'&&l.plantilla),
+    tiempos, t60:tiempos.filter(t=>t<=60).length, t90:tiempos.filter(t=>t<=90).length,
+    porAsesor:Object.values(porAsesor).sort((a,b)=>b.n-a.n), estatus:cnt(l=>l.estatus||'Sin estatus'), unidad:cnt(l=>l.unidad||'Sin unidad').slice(0,8), fuente:cnt(l=>l.fuente),
+    citas:cm.length, citasCumplidas:cm.filter(x=>x.estado==='Cumplida').length, citasNoAsist:cm.filter(x=>x.estado==='No asistió').length
+  };
+}
+function bars(rows, total, acc){
+  const max=Math.max(1,...rows.map(r=>r[1]));
+  return `<div class="bars">${rows.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="track"><div class="fill ${acc?'acc':''}" style="width:${v/max*100}%"></div></div><span class="num">${v}${total?` · ${pctS(v,total)}`:''}</span></div>`).join('')}</div>`;
+}
+function hallazgos(s){
+  const h=[];
+  if(!s.n) return ['Sin leads registrados en el mes.'];
+  if(s.n-s.asesor>0) h.push(`${s.n-s.asesor} leads (${pctS(s.n-s.asesor,s.n)}) quedaron sin asesor asignado: son contactos perdidos. Usa el reparto automático.`);
+  if(s.sinDato>0) h.push(`${s.sinDato} leads (${pctS(s.sinDato,s.n)}) no tienen registro de contacto. Sin ese dato no se puede medir el seguimiento.`);
+  if(s.siSinCrm>0) h.push(`${s.siSinCrm} clientes contactados no se dieron de alta en CRM; no cuentan para conversión ni para el One Pager.`);
+  if(s.sinNombre>0) h.push(`${s.sinNombre} leads sin nombre (${pctS(s.sinNombre,s.n)}). Paso 7 del guion: «Por cierto, ¿su nombre es…?».`);
+  if(s.dup>0) h.push(`${s.dup} registros comparten teléfono con otro: unificar en CRM (fuzzy match, al menos una vez por semana).`);
+  if(s.no>0 && s.plantilla<s.no) h.push(`${s.no-s.plantilla} no contactados sin plantilla registrada (función diaria del asesor digital).`);
+  if(s.tiempos.length) h.push(`Tiempo al primer contacto: ${pctS(s.t60,s.tiempos.length)} en menos de 1 h y ${pctS(s.t90,s.tiempos.length)} en menos de 90 min (referencia: los mejores 74 % en 1 h).`);
+  else h.push('Aún no hay leads con hora de ingreso y primer contacto: captura la hora en la app para medir el estándar de 90 min.');
+  return h;
+}
+function vAnalisis(){
+  const meses=mesesDisponibles(); const mes=U.anMes||meses[0]; const s=stats(mes);
+  return `
+  <div class="head"><div><h2>Análisis de seguimientos</h2><p class="muted">Calidad del seguimiento por mes, por asesor y contra las referencias de la industria.</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><select onchange="U.anMes=this.value; render()">${meses.map(m=>`<option value="${m}" ${m===mes?'selected':''}>${mesLabel(m)}</option>`).join('')}</select><button class="btn accent" onclick="reportePDF('${mes}')">Descargar PDF</button></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="v num">${s.n}</div><div class="l">Leads del mes</div></div>
+    <div class="kpi ${pct(s.asesor,s.n)<100?'warn':'good'}"><div class="v num">${pctS(s.asesor,s.n)}</div><div class="l">Con asesor asignado</div></div>
+    <div class="kpi ${pct(s.si,s.n)<60?'bad':'good'}"><div class="v num">${pctS(s.si,s.n)}</div><div class="l">Contactados</div><div class="s muted">${s.no} no contactados · ${s.sinDato} sin dato</div></div>
+    <div class="kpi ${pct(s.crm,s.n)<80?'bad':'good'}"><div class="v num">${pctS(s.crm,s.n)}</div><div class="l">Registrados en CRM</div><div class="s muted">${s.siSinCrm} contactados sin alta</div></div>
+    <div class="kpi ${s.sinNombre?'warn':'good'}"><div class="v num">${s.sinNombre}</div><div class="l">Sin nombre</div></div>
+    <div class="kpi ${s.dup?'warn':'good'}"><div class="v num">${s.dup}</div><div class="l">Posibles duplicados</div></div>
+    <div class="kpi"><div class="v num">${s.cal} · ${s.venta}</div><div class="l">Neg. caliente · ventas</div></div>
+    <div class="kpi"><div class="v num">${s.tiempos.length?pctS(s.t90,s.tiempos.length):'—'}</div><div class="l">Primer contacto &lt;90 min</div><div class="s muted">${s.tiempos.length} con hora registrada</div></div>
+  </div>
+  <div class="card"><h3>Hallazgos</h3><ul style="margin:0;padding-left:18px">${hallazgos(s).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div class="card"><h3>Seguimiento por asesor</h3>
+  ${s.porAsesor.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Asesor</th><th class="r">Leads</th><th class="r">Contactados</th><th class="r">% contacto</th><th class="r">En CRM</th><th class="r">% CRM</th><th class="r">Neg. cal.</th><th class="r">Ventas</th><th class="r">Desc./cad.</th><th class="r">Min. prom. 1er contacto</th></tr></thead><tbody>
+  ${s.porAsesor.map(o=>`<tr><td>${esc(o.a)}</td><td class="r num">${o.n}</td><td class="r num">${o.si}</td><td class="r num">${pctS(o.si,o.n)}</td><td class="r num">${o.crm}</td><td class="r num">${pctS(o.crm,o.n)}</td><td class="r num">${o.cal}</td><td class="r num">${o.venta}</td><td class="r num">${o.desc}</td><td class="r num">${o.tiempos.length?Math.round(o.tiempos.reduce((a,b)=>a+b,0)/o.tiempos.length):'—'}</td></tr>`).join('')}
+  </tbody></table></div>`:'<p class="empty">Sin datos.</p>'}</div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>Estatus en CRM</h3>${bars(s.estatus,s.n)}</div>
+    <div class="card"><h3>Unidades de interés</h3>${bars(s.unidad,s.n,true)}</div>
+    <div class="card"><h3>Referencias de la industria</h3>
+      <table class="t"><tbody>
+      <tr><td>Respuesta a leads en &lt;1 h</td><td class="r">74 % los mejores</td></tr>
+      <tr><td>Leads sin seguimiento</td><td class="r">4.3 % con BDC</td></tr>
+      <tr><td>Tareas atrasadas en CRM</td><td class="r">16 % industria · meta 0</td></tr>
+      <tr><td>Citas por día</td><td class="r">6 industria · 10 mejores</td></tr>
+      <tr><td>Días antes de dar por perdido</td><td class="r">2 industria · 35 mejores</td></tr>
+      <tr><td>Llamadas 1ª semana</td><td class="r">4 los mejores</td></tr>
+      <tr><td>Conversión leads reactivos GM</td><td class="r">≥ 2.5 %</td></tr>
+      </tbody></table></div>
+  </div>
+  <div class="card"><h3>Registros a corregir (${s.ls.filter(l=>problemas(l,s.dups).length).length})</h3>
+    <p class="small muted">Revisión de calidad de datos: corrígelos con el asesor responsable.</p>
+    ${(()=>{ const rs=s.ls.filter(l=>problemas(l,s.dups).length).slice(0,60); return rs.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Teléfono</th><th>Asesor</th><th>Problemas</th></tr></thead><tbody>${rs.map(l=>`<tr class="click" onclick="editLead('${l.id}')"><td>${fmtD(l.fecha)}</td><td>${esc(l.nombre||'Sin nombre')}</td><td class="num">${esc(l.telefono)}</td><td>${esc(l.asesor||'—')}</td><td>${problemas(l,s.dups).map(p=>`<span class="tag warn" style="margin:1px">${esc(p)}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Todo en orden.</p>'; })()}
+  </div>`;
+}
+function reportePDF(mes){
+  const s=stats(mes); const hoy=today();
+  const est=S.estandar[mes]||{}; const pts=REACTIVOS.reduce((a,r)=>a+(est[r.id]?.ok?r.peso:0),0);
+  const diasMes=[...new Set(Object.keys(S.checks).filter(k=>k.startsWith('d:'+mes)))];
+  const diarias=FUNCIONES.filter(f=>f[1]==='diario');
+  const cumpl=diasMes.length?Math.round(diasMes.reduce((a,k)=>a+diarias.filter(f=>S.checks[k][f[0]]).length,0)/(diasMes.length*diarias.length)*100):null;
+  const vm=S.visitas.filter(v=>v.fecha.startsWith(mes)&&!v.negCaliente);
+  const okV=vm.filter(v=>v.contacto && v.contacto.fecha>=sumarHabiles(v.fecha,4) && v.contacto.fecha<=sumarHabiles(v.fecha,10)).length;
+  const conv=S.conversion[mes]||{};
+  $('#report').innerHTML=`
+  <div class="rh"><div><h1>Reporte BDC Ventas · ${mesLabel(mes)}</h1><div>${esc(S.config.agencia)}</div></div><div style="text-align:right;font-size:9pt">Elaboró: ${esc(S.config.remitente)}<br>${esc(S.config.puesto)}<br>Generado ${fmtDL(hoy)}</div></div>
+  <div class="rk">
+    <div><b>${s.n}</b><span>Leads del mes</span></div><div><b>${pctS(s.si,s.n)}</b><span>Contactados (${s.si})</span></div>
+    <div><b>${pctS(s.crm,s.n)}</b><span>Registrados en CRM (${s.crm})</span></div><div><b>${pctS(s.asesor,s.n)}</b><span>Con asesor asignado</span></div>
+    <div><b>${s.citas}</b><span>Citas agendadas · ${s.citasCumplidas} cumplidas</span></div><div><b>${s.cal} / ${s.venta}</b><span>Neg. caliente / ventas</span></div>
+    <div><b>${s.tiempos.length?pctS(s.t90,s.tiempos.length):'—'}</b><span>1er contacto &lt;90 min</span></div><div><b>${vm.length?pctS(okV,vm.length):'—'}</b><span>No vendidos contactados día 4-10</span></div>
+  </div>
+  <div class="sec"><h2>Hallazgos y acciones</h2><ul>${hallazgos(s).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div class="sec"><h2>Seguimiento por asesor</h2><table><thead><tr><th>Asesor</th><th class="r">Leads</th><th class="r">Contactados</th><th class="r">% contacto</th><th class="r">En CRM</th><th class="r">% CRM</th><th class="r">Neg. cal.</th><th class="r">Ventas</th><th class="r">Desc./cad.</th></tr></thead><tbody>
+  ${s.porAsesor.map(o=>`<tr><td>${esc(o.a)}</td><td class="r">${o.n}</td><td class="r">${o.si}</td><td class="r">${pctS(o.si,o.n)}</td><td class="r">${o.crm}</td><td class="r">${pctS(o.crm,o.n)}</td><td class="r">${o.cal}</td><td class="r">${o.venta}</td><td class="r">${o.desc}</td></tr>`).join('')}</tbody></table></div>
+  <div class="two sec"><div><h2>Estatus en CRM</h2>${bars(s.estatus,s.n)}</div><div><h2>Unidades de interés</h2>${bars(s.unidad,s.n,true)}</div></div>
+  <div class="sec"><h2>Estándar 4.1 BDC Ventas</h2><table><thead><tr><th>#</th><th>Estándar</th><th>Reactivo</th><th class="r">% a obtener</th><th>Cumple</th><th>Comentario / evidencia</th></tr></thead><tbody>
+  ${REACTIVOS.map((r,i)=>`<tr><td>${i+1}</td><td>${r.est}</td><td style="font-size:8pt">${esc(r.txt)}</td><td class="r">${r.peso.toFixed(2)} %</td><td>${est[r.id]?.ok?'Sí':'No'}</td><td style="font-size:8pt">${esc(est[r.id]?.com||'')}</td></tr>`).join('')}
+  <tr><th colspan="3">Total mensual</th><th class="r">4.00 %</th><th colspan="2">${pts.toFixed(2)} % obtenido</th></tr></tbody></table>
+  ${conv.leads?`<p>Conversión de leads reactivos GM: <b>${pctS(conv.ventas||0,conv.leads)}</b> (${conv.ventas||0} unidades nuevas de ${conv.leads} leads) · escala de cierre de año: ${escalaConv(pct(conv.ventas||0,conv.leads))}</p>`:''}</div>
+  <div class="sec"><h2>Cumplimiento de funciones de la Gerencia BDC</h2><p>${cumpl==null?'Sin registros de checklist en el mes.':`Funciones diarias completadas: <b>${cumpl} %</b> en ${diasMes.length} días con registro.`}</p></div>
+  <div class="foot">Referencias: Estándar 4.1 BDC Ventas (edición 2026), Reporte de uso del CRM (VinSolutions) y guías GM de mejores prácticas BDC. Fuente de datos: registro interno de asignaciones del BDC.</div>`;
+  const prev=document.title; document.title=`Reporte BDC ${mesLabel(mes)}`;
+  document.body.classList.add('printing');
+  const done=()=>{ document.body.classList.remove('printing'); document.title=prev; window.removeEventListener('afterprint',done); };
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>{ window.print(); setTimeout(done,1500); },50);
+}
+function escalaConv(p){ return p>=2.5?'1.0 % (≥ 2.5 %)':p>=2?'0.5 % (2.0 a 2.49 %)':'0 % (< 2.0 %)'; }
+
+/* =====================================================================
+   Vista: Responsabilidades
+   ===================================================================== */
+function vResp(){
+  const t=U.respTab; const hoy=today(), mes=hoy.slice(0,7);
+  const tabs=`<div class="subtabs">${[['func','Mis funciones'],['est','Estándar 4.1'],['conv','Conversión 2.5 %']].map(([k,l])=>`<button class="${t===k?'on':''}" onclick="U.respTab='${k}'; render()">${l}</button>`).join('')}</div>`;
+  let body='';
+  if(t==='func'){
+    const per={diario:'d:'+hoy, semanal:'w:'+isoWeek(hoy), mensual:'m:'+mes};
+    const lbl={diario:'Hoy · '+fmtD(hoy), semanal:'Semana '+isoWeek(hoy).split('-W')[1], mensual:mesLabel(mes)};
+    const ult=[]; let d=hoy; while(ult.length<10){ if(esHabil(d)) ult.unshift(d); d=addDays(d,-1); }
+    const diar=FUNCIONES.filter(f=>f[1]==='diario');
+    body=`<div class="card"><h3>Últimos 10 días hábiles</h3><div class="bars">${ult.map(x=>{ const n=diar.filter(f=>S.checks['d:'+x]?.[f[0]]).length; return `<div class="row"><span>${fmtD(x)}</span><div class="track"><div class="fill" style="width:${n/diar.length*100}%"></div></div><span class="num">${n}/${diar.length}</span></div>`; }).join('')}</div></div>
+    <div class="grid g3" style="margin-top:14px">${['diario','semanal','mensual'].map(fr=>{ const it=FUNCIONES.filter(f=>f[1]===fr); const h=it.filter(f=>S.checks[per[fr]]?.[f[0]]).length;
+      return `<div class="card"><h3 style="text-transform:capitalize">${fr} <span class="tag">${lbl[fr]}</span></h3><div class="progress"><div style="width:${pct(h,it.length)}%"></div></div><p class="small muted">${h} de ${it.length}</p>${it.map(f=>checkRow(per[fr],f)).join('')}</div>`; }).join('')}</div>`;
+  } else if(t==='est'){
+    const m=U.estMes||mes; const e=S.estandar[m]=S.estandar[m]||{}; const pts=REACTIVOS.reduce((a,r)=>a+(e[r.id]?.ok?r.peso:0),0);
+    body=`<div class="toolbar"><label class="small muted">Mes <input type="month" value="${m}" onchange="U.estMes=this.value; render()"></label><span class="tag ${pts>=4?'good':pts>=2?'warn':'bad'}">${pts.toFixed(2)} % de 4.00 %</span></div>
+    <div class="tablewrap"><table class="t"><thead><tr><th>#</th><th>Estándar</th><th>¿Cómo evaluar?</th><th class="r">% a obtener</th><th>Validación</th><th>Comentarios / evidencia</th></tr></thead><tbody>
+    ${REACTIVOS.map((r,i)=>`<tr><td>${i+1}</td><td>${r.est}</td><td class="small">${esc(r.txt)}${r.id==='r3'?`<br><span class="tag ${S.checks.listados?.[addDays(today(),1)]?'good':'warn'}">Listado de mañana ${S.checks.listados?.[addDays(today(),1)]?'enviado':'pendiente'}</span>`:''}</td><td class="r num">${r.peso.toFixed(2)} %</td>
+    <td><input type="checkbox" ${e[r.id]?.ok?'checked':''} onchange="setEst('${m}','${r.id}','ok',this.checked)" aria-label="Cumple"></td>
+    <td><textarea style="min-height:54px;min-width:200px" onchange="setEst('${m}','${r.id}','com',this.value)" placeholder="Evidencia en carpeta compartida…">${esc(e[r.id]?.com||'')}</textarea></td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="small muted" style="margin-top:8px">Reactivo 7 (cierre de año, 1.00 %): conversión de leads reactivos ≥ 2.5 %. Ver pestaña «Conversión 2.5 %».</p>`;
+  } else {
+    const m=U.convMes||mes; const c=S.conversion[m]||{}; const p=pct(c.ventas||0,c.leads||0);
+    const anio=m.slice(0,4); const tot=Object.entries(S.conversion).filter(([k])=>k.startsWith(anio)).reduce((a,[,v])=>({l:a.l+(+v.leads||0),v:a.v+(+v.ventas||0)}),{l:0,v:0});
+    body=`<div class="grid g2"><div class="card"><h3>Conversión de leads reactivos GM</h3>
+    <p class="small muted">Solo unidades nuevas (sin demos ni seminuevos). La venta cuenta en el mes de creación del lead (One Pager, correo «KPI»).</p>
+    <div class="form"><label class="f">Mes<input type="month" value="${m}" onchange="U.convMes=this.value; render()"></label>
+    <label class="f">Leads reactivos<input type="number" min="0" value="${esc(c.leads||'')}" onchange="setConv('${m}','leads',this.value)"></label>
+    <label class="f">Ventas unidades nuevas<input type="number" min="0" value="${esc(c.ventas||'')}" onchange="setConv('${m}','ventas',this.value)"></label></div>
+    <div class="kpis" style="margin-top:12px"><div class="kpi ${p>=2.5?'good':p>=2?'warn':'bad'}"><div class="v num">${c.leads?p.toFixed(2)+' %':'—'}</div><div class="l">Conversión del mes</div><div class="s muted">${c.leads?escalaConv(p):''}</div></div>
+    <div class="kpi ${pct(tot.v,tot.l)>=2.5?'good':'warn'}"><div class="v num">${tot.l?pct(tot.v,tot.l).toFixed(2)+' %':'—'}</div><div class="l">Acumulado ${anio}</div><div class="s muted">${tot.v} de ${tot.l} leads</div></div>
+    ${c.leads?`<div class="kpi"><div class="v num">${Math.max(0,Math.ceil((c.leads*0.025)-(c.ventas||0)))}</div><div class="l">Ventas faltantes para 2.5 % este mes</div></div>`:''}</div></div>
+    <div class="card"><h3>Escala de cierre de año (reactivo 7)</h3><table class="t"><tbody><tr><td>≥ 2.5 %</td><td class="r">1.0 %</td></tr><tr><td>2.0 % a 2.49 %</td><td class="r">0.5 %</td></tr><tr><td>&lt; 2.0 %</td><td class="r">0 %</td></tr></tbody></table>
+    <p class="small muted" style="margin-top:8px">Sujeto a revisiones aleatorias de GMM: desviaciones en el seguimiento a leads anulan el reactivo. Si encuentras una anomalía en el reporte, repórtala a soporte.</p></div></div>`;
+  }
+  return `<div class="head"><div><h2>Funciones y responsabilidades</h2><p class="muted">Checklist de la Gerencia BDC por frecuencia y seguimiento del Estándar 4.1.</p></div></div>${tabs}${body}`;
+}
+function setEst(m,id,k,v){ S.estandar[m]=S.estandar[m]||{}; S.estandar[m][id]=S.estandar[m][id]||{}; S.estandar[m][id][k]=v; save(); if(k==='ok') render(); }
+function setConv(m,k,v){ S.conversion[m]=S.conversion[m]||{}; S.conversion[m][k]=Number(v)||0; save(); render(); }
+
+/* =====================================================================
+   Vista: Ajustes
+   ===================================================================== */
+function vAjustes(){
+  const c=S.config;
+  return `<div class="head"><div><h2>Ajustes</h2><p class="muted">Datos de la agencia para plantillas y correos, y respaldo de la información.</p></div></div>
+  <div class="grid g2"><div class="card"><h3>Agencia y remitente</h3>
+  <form class="form" onsubmit="event.preventDefault(); guardarAjustes(this)">
+    <label class="f">Agencia<input name="agencia" value="${esc(c.agencia)}"></label>
+    <label class="f">Nombre (remitente)<input name="remitente" value="${esc(c.remitente)}"></label>
+    <label class="f">Puesto<input name="puesto" value="${esc(c.puesto)}"></label>
+    <label class="f">Teléfono de la agencia<input name="telefono" value="${esc(c.telefono)}"></label>
+    <label class="f full">Dirección<input name="direccion" value="${esc(c.direccion)}"></label>
+    <label class="f full">Correos para el listado de citas (Hostess, Asesores, Gerente de Ventas, Gerente F&amp;I), separados por coma<textarea name="correos">${esc(c.correos)}</textarea></label>
+    <label class="f">Lada WhatsApp<input name="lada" value="${esc(c.lada)}"></label>
+    <div class="full"><button class="btn primary">Guardar</button></div>
+  </form></div>
+  <div class="card"><h3>Respaldo</h3>
+  <p class="small">La información se guarda <b>solo en este navegador</b>. Descarga un respaldo cada semana y guárdalo en la carpeta compartida.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    <button class="btn primary" onclick="respaldo()">Descargar respaldo</button>
+    <label class="btn" for="fileJson">Restaurar respaldo</label><input id="fileJson" type="file" accept=".json" hidden onchange="restaurar(this.files[0]); this.value=''">
+    <button class="btn danger" onclick="if(confirm('¿Borrar TODA la información de este navegador? Descarga un respaldo antes.')){localStorage.removeItem(KEY); S=load(); render();}">Borrar todo</button>
+  </div>
+  <p class="small muted" style="margin-top:10px">${S.leads.length} leads · ${S.citas.length} citas · ${S.visitas.length} visitas · ${S.asesores.length} asesores</p></div></div>`;
+}
+function guardarAjustes(f){ for(const k of ['agencia','remitente','puesto','telefono','direccion','correos','lada']) S.config[k]=f.elements[k].value.trim(); save(); render(); toast('Ajustes guardados'); }
+function respaldo(){ downloadBlob('respaldo-bdc-'+today()+'.json', new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); }
+function restaurar(file){
+  if(!file) return; const rd=new FileReader();
+  rd.onload=e=>{ try{ const d=JSON.parse(e.target.result); if(!d||!Array.isArray(d.leads)) throw new Error('Archivo no válido'); if(!confirm('Esto reemplaza la información actual. ¿Continuar?')) return; S=migrate(d); save(); render(); toast('Respaldo restaurado'); }catch(err){ alert('No se pudo restaurar: '+err.message); } };
+  rd.readAsText(file);
+}
+
+/* ===================================================================== */
+render();
+setInterval(()=>{ if(route()==='hoy' && !$('#dlg').open) render(); }, 60000);
+</script>
+</body>
+</html>
