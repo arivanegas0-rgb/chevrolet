@@ -1,7 +1,13 @@
 # BDC Ventas · app de la Gerencia BDC
 
 Aplicación web de una sola página (`index.html`) para optimizar los procesos de la Gerencia de BDC Ventas.
-Se abre en el navegador (doble clic al archivo o publicada como página); requiere internet solo para leer y escribir Excel.
+
+- Página publicada: https://claude.ai/artifact/9KKXJKszpM14pND9XQMkMK (privada; se comparte desde el menú Compartir).
+- También funciona abriendo `index.html` en el navegador. Requiere internet para Excel y PDF.
+
+## Publicar una versión nueva
+
+`python3 publicar.py salida.html` genera la página sin `<!doctype>/<html>/<head>/<body>` (el visor los agrega) y se publica en la misma URL con las capacidades `db`, `user` y `downloads`.
 
 ## Módulos
 
@@ -18,6 +24,8 @@ Se abre en el navegador (doble clic al archivo o publicada como página); requie
 
 ## Datos
 
-- Se guardan solo en el navegador donde se usa (localStorage). Descargar un respaldo semanal en **Ajustes**.
+- En la página publicada se guardan en el espacio privado de cada usuaria (`data/users/<id>/`): nadie más los ve, ni el dueño del artefacto, y no se pierden al borrar el navegador. Los leads van en documentos por mes.
+- Abierta como archivo local, se guardan solo en ese navegador (localStorage).
+- En ambos casos conviene descargar un respaldo semanal en **Ajustes**.
 - No subir a este repositorio archivos con datos de clientes (Excel de asignaciones, respaldos JSON).
 - Días hábiles: lunes a viernes sin festivos oficiales (LFT art. 74).

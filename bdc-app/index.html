@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BDC Ventas 707</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{
   color-scheme: light;
@@ -40,17 +43,23 @@ p{margin:.3em 0}
 a{color:var(--info)}
 .num{font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)} .small{font-size:.85rem}
-.top{position:sticky;top:0;z-index:10;background:var(--brand);color:var(--brand-ink)}
-.top .bar{max-width:1280px;margin:0 auto;padding:10px 16px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--brand);color:var(--brand-ink)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sync{margin-left:auto;font-size:.78rem;display:flex;align-items:center;gap:6px;opacity:.95}
+.sync .led{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.sync.ok .led{background:#6fcf97} .sync.err .led{background:#f08a7e}
+.sync button{font:inherit;font-size:.75rem;border:1px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:1px 6px;cursor:pointer}
+.top .bar{max-width:1280px;margin:0 auto;padding-block:10px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
 .brand .dot{width:10px;height:10px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
 .brand small{font-weight:400;opacity:.8}
-nav.tabs{max-width:1280px;margin:0 auto;padding:6px 16px 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs{max-width:1280px;margin:0 auto;padding-block:6px 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs a{color:inherit;text-decoration:none;padding:8px 12px;border-radius:8px 8px 0 0;white-space:nowrap;opacity:.85;font-size:.93rem}
 nav.tabs a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
 nav.tabs .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--accent);color:#1b1404;font-size:.72rem;font-weight:700;text-align:center}
-main{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
+main{max-width:1280px;margin:0 auto;padding-block:18px 60px}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;min-width:0}
 .card + .card{margin-top:14px}
@@ -126,26 +135,21 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
 dialog .dh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
 dialog .db{padding:16px}
 dialog .df{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap;position:sticky;bottom:0;background:var(--surface)}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:calc(100vw - 32px)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:calc(100vw - 32px)}
 #toast.on{opacity:1}
 #report{display:none}
+#report.render{display:flex;flex-direction:column;gap:0;position:fixed;left:-10000px;top:0;width:760px;padding:0}
 @media (max-width:640px){
-  main{padding:14px 12px 60px}
   .kpi .v{font-size:1.4rem}
   .bars .row{grid-template-columns:minmax(80px,40%) 1fr auto}
 }
-/* ---------- reporte PDF ---------- */
-@media print{
-  body.printing .top, body.printing main, body.printing #toast, body.printing dialog{display:none!important}
-  body.printing #report{display:block}
-  body{background:#fff;color:#111}
-  @page{size:letter;margin:14mm}
-}
+/* ---------- reporte PDF (se dibuja fuera de pantalla y se convierte con jsPDF) ---------- */
 #report{font:11pt/1.45 var(--font);color:#111;background:#fff}
 #report *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#report .rh{border-bottom:3px solid #1d3557;padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end}
+#report > *{padding-bottom:10px}
+#report .rh{border-bottom:3px solid #1d3557;padding-bottom:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end}
 #report h1{font-size:18pt;color:#1d3557}
-#report h2{font-size:13pt;color:#1d3557;margin:18px 0 8px;border-bottom:1px solid #ccd;padding-bottom:3px}
+#report h2{font-size:13pt;color:#1d3557;margin:8px 0 8px;border-bottom:1px solid #ccd;padding-bottom:3px}
 #report .rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #report .rk div{border:1px solid #ccd;border-radius:6px;padding:7px 9px}
 #report .rk b{display:block;font-size:15pt}
@@ -163,12 +167,13 @@ dialog .df{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;borde
 </head>
 <body>
 <header class="top">
-  <div class="bar"><div class="brand"><span class="dot"></span>BDC Ventas <small id="brandSub"></small></div></div>
-  <nav class="tabs" id="tabs"></nav>
+  <div class="bar gut"><div class="brand"><span class="dot"></span>BDC Ventas <small id="brandSub"></small></div><div class="sync" id="sync" role="status"></div></div>
+  <nav class="tabs gut" id="tabs"></nav>
 </header>
-<main id="view"></main>
+<main id="view" class="gut"></main>
 <div id="report"></div>
 <dialog id="dlg"></dialog>
+<dialog id="ask"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -269,9 +274,104 @@ function load(){
   return migrate({});
 }
 let S = load();
+
+/* Almacenamiento: en la página publicada se guarda en el espacio privado de la usuaria
+   (capacidad db, ruta data/users/<id>/), que nadie más ve. Abierta como archivo local,
+   se guarda solo en este navegador. localStorage queda como copia rápida en ambos casos. */
+const STORE = { mode:'local', db:null, uid:null, last:new Map(), ready:false, dirty:false, timer:null, busy:false, again:false, err:'' };
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch(e){ toast('No se pudo guardar en este navegador. Descarga un respaldo en Ajustes.'); }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+  if(!STORE.ready) STORE.dirty = true;
+  scheduleFlush(); updateSync();
+}
+function chunked(m, prefix, arr){
+  const by = {};
+  for(const x of arr){ const k=(x.fecha||'').slice(0,7)||'sin-fecha'; (by[k]=by[k]||[]).push(x); }
+  for(const [k,list] of Object.entries(by)) for(let i=0;i*250<list.length;i++) m.set(`${prefix}-${k}-${i}`, {items:list.slice(i*250,i*250+250)});
+}
+function docsFromState(){
+  const m = new Map(); const {leads, citas, visitas, ...core} = S;
+  m.set('core', {core});
+  chunked(m,'leads',leads); chunked(m,'citas',citas); chunked(m,'visitas',visitas);
+  return m;
+}
+function scheduleFlush(){ if(STORE.mode!=='db' || !STORE.ready) return; clearTimeout(STORE.timer); STORE.timer=setTimeout(flush,700); }
+async function withRetry(fn){ try { return await fn(); } catch(e){ if(e && e.code==='unavailable'){ await new Promise(r=>setTimeout(r,800+Math.random()*800)); return fn(); } throw e; } }
+async function flush(){
+  if(STORE.mode!=='db' || !STORE.ready) return;
+  if(STORE.busy){ STORE.again=true; return; }
+  STORE.busy=true; STORE.again=false; updateSync();
+  try{
+    const col = STORE.db.collection('data/users/'+STORE.uid);
+    const docs = docsFromState();
+    for(const [id,body] of docs){ const j=JSON.stringify(body); if(STORE.last.get(id)!==j){ await withRetry(()=>col.doc(id).set(JSON.parse(j))); STORE.last.set(id,j); } }
+    for(const id of [...STORE.last.keys()]) if(!docs.has(id)){ await withRetry(()=>col.doc(id).delete()); STORE.last.delete(id); }
+    STORE.err='';
+  }catch(e){ STORE.err = (e && e.code) || 'error'; }
+  STORE.busy=false; updateSync();
+  if(STORE.again) flush();
+}
+function updateSync(){
+  const el = document.getElementById('sync'); if(!el) return;
+  let cls='', txt='';
+  if(STORE.mode!=='db'){ cls=''; txt = window.claude ? 'Conectando…' : 'Guardado solo en este navegador'; if(STORE.ready===null) txt='Guardado solo en este navegador'; }
+  else if(!STORE.ready){ txt='Cargando tus datos…'; }
+  else if(STORE.err){ cls='err'; txt = STORE.err==='quota_exceeded' ? 'Espacio lleno: descarga un respaldo' : 'No se pudo guardar'; }
+  else if(STORE.busy){ txt='Guardando…'; }
+  else { cls='ok'; txt='Guardado en tu cuenta'; }
+  el.className='sync '+cls;
+  el.innerHTML = `<span class="led"></span><span>${esc(txt)}</span>${STORE.err?'<button type="button" onclick="flush()">Reintentar</button>':''}`;
+}
+async function initStore(){
+  if(!(window.claude && window.claude.use)){ STORE.ready=null; updateSync(); return; }
+  updateSync();
+  try{
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    const uid = user ? await user.id() : null;
+    if(!db || !uid){ STORE.ready=null; updateSync(); return; }
+    STORE.db=db; STORE.uid=uid; STORE.mode='db'; updateSync();
+    const snap = await withRetry(()=>db.collection('data/users/'+uid).get());
+    const parts = {core:null, leads:[], citas:[], visitas:[]};
+    for(const d of snap.docs){
+      const b = d.data() || {}; STORE.last.set(d.id, JSON.stringify(b));
+      if(d.id==='core') parts.core=b.core||{};
+      else for(const k of ['leads','citas','visitas']) if(d.id.startsWith(k+'-')) parts[k].push(...(b.items||[]));
+    }
+    if(!snap.empty && !STORE.dirty){
+      S = migrate(Object.assign({}, parts.core, {leads:parts.leads, citas:parts.citas, visitas:parts.visitas}));
+      try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+    }
+    STORE.ready = true;
+    const tieneLocal = S.leads.length || S.citas.length || S.visitas.length || S.asesores.length;
+    if(STORE.dirty || (snap.empty && tieneLocal)) await flush();
+    render();
+  }catch(e){ STORE.mode='local'; STORE.ready=null; STORE.err=''; toast('No se pudo conectar con tu cuenta; se guarda en este navegador.'); }
+  updateSync();
+}
+
+/* Diálogos dentro de la página (el visor de artefactos no muestra alert/confirm/prompt) */
+function ask({title, msg='', ok='Aceptar', cancel='Cancelar', danger=false, input=null}){
+  return new Promise(res=>{
+    const d = document.getElementById('ask');
+    d.innerHTML = `<form method="dialog"><div class="dh"><h3>${esc(title)}</h3></div><div class="db"><p style="white-space:pre-wrap;margin:0">${esc(msg)}</p>${input!==null?`<input id="askIn" style="width:100%;margin-top:10px" value="${esc(input)}">`:''}</div>
+      <div class="df">${cancel?`<button type="button" class="btn" onclick="this.closest('dialog').close('no')">${esc(cancel)}</button>`:''}<button value="ok" class="btn ${danger?'danger':'primary'}">${esc(ok)}</button></div></form>`;
+    d.returnValue='';
+    d.onclose = ()=>{ const okd = d.returnValue==='ok'; const v = input!==null ? (okd ? document.getElementById('askIn').value : null) : okd; d.onclose=null; res(v); };
+    d.showModal(); if(input!==null){ const i=document.getElementById('askIn'); i.focus(); i.select(); }
+  });
+}
+function avisar(title, msg){ return ask({title, msg, cancel:null}); }
+
+/* Descargas: en la página publicada usan la capacidad downloads; en archivo local, un enlace normal */
+async function saveFile(name, blob){
+  const dl = (window.claude && window.claude.use) ? await window.claude.use('downloads') : null;
+  if(dl){
+    try { await dl.save({filename:name, data:blob}); toast('Archivo listo: '+name); }
+    catch(e){ const c=e&&e.code; if(c==='declined') return; toast(c==='rate_limited' ? 'Espera un momento e inténtalo de nuevo' : c==='host_unavailable' ? 'Esta app no puede guardar archivos; ábrelo en el navegador' : 'No se pudo guardar el archivo aquí'); }
+    return;
+  }
+  if(window.claude && window.claude.use){ toast('Las descargas no están disponibles en esta vista'); return; }
+  downloadBlob(name, blob);
 }
 
 /* =====================================================================
@@ -402,6 +502,7 @@ function problemas(l, dups){
   if(l.contacto==='si' && l.crm!=='si') p.push('Contactado sin alta en CRM');
   if(l.contacto==='no' && !l.plantilla) p.push('No contactado sin plantilla');
   if(!l.unidad) p.push('Sin unidad');
+  if(l.fecha && l.fecha>today()) p.push('Fecha a futuro');
   if(dups && dups.has(l.id)) p.push('Duplicado');
   return p;
 }
@@ -502,7 +603,7 @@ function filtrarLeads(){
 }
 function vLeads(){
   const dups = dupIndex(); const rows = filtrarLeads();
-  const probs = ['Pendiente de contactar','Sin asesor','Sin nombre','Sin dato de contacto','Contactado sin alta en CRM','No contactado sin plantilla','Sin unidad','Duplicado'];
+  const probs = ['Pendiente de contactar','Sin asesor','Sin nombre','Sin dato de contacto','Contactado sin alta en CRM','No contactado sin plantilla','Sin unidad','Duplicado','Fecha a futuro'];
   const opt = (v,cur,lb) => `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(lb??v)}</option>`;
   return `
   <div class="head"><div><h2>Leads</h2><p class="muted">Reemplaza el Excel de asignaciones: captura con hora, detecta duplicados y sugiere asesor.</p></div>
@@ -597,7 +698,7 @@ function guardarLead(id){
   if(l.estatus==='Nuevo' && l.contacto==='si') l.estatus='Prospección';
   save(); closeDlg(); render(); toast('Lead guardado');
 }
-function borrarLead(id){ if(!confirm('¿Eliminar este lead?')) return; S.leads=S.leads.filter(l=>l.id!==id); save(); closeDlg(); render(); }
+async function borrarLead(id){ if(!await ask({title:'Eliminar lead', msg:'Se borra este registro de la app. ¿Continuar?', ok:'Eliminar', danger:true})) return; S.leads=S.leads.filter(l=>l.id!==id); save(); closeDlg(); render(); }
 
 /* ---------- Importar / exportar Excel ---------- */
 function importarExcel(file){
@@ -653,8 +754,8 @@ function importarExcel(file){
         hojas.push(sn+': '+n);
       }
       save(); render();
-      alert(`Importación lista.\n\n${nuevos} leads nuevos · ${omitidos} omitidos por repetidos (misma fecha y teléfono).\n${hojas.join('\n')}\n\nRevisa «Reparto y equipo» para marcar quién es asesor de piso o digital.`);
-    }catch(err){ console.error(err); alert('No se pudo leer el archivo: '+err.message); }
+      avisar('Importación lista', `${nuevos} leads nuevos · ${omitidos} omitidos por repetidos (misma fecha y teléfono).\n${hojas.join('\n')}\n\nRevisa «Reparto y equipo» para marcar quién es asesor de piso o digital.`);
+    }catch(err){ console.error(err); avisar('No se pudo leer el archivo', err.message); }
   };
   rd.readAsArrayBuffer(file);
 }
@@ -691,7 +792,8 @@ function exportarExcel(){
   if(S.citas.length){ const ws=XLSX.utils.json_to_sheet(S.citas.map(c=>({FECHA:c.fecha,HORA:c.hora,CLIENTE:c.cliente,TELEFONO:c.telefono,UNIDAD:c.unidad,ASESOR:c.asesor,ESTADO:c.estado,'CONFIRMADA POR':c.confirmadaPor,'MOTIVO SI NO SE REALIZO':c.motivo,NOTAS:c.notas}))); XLSX.utils.book_append_sheet(wb,ws,'CITAS'); }
   if(S.visitas.length){ const ws=XLSX.utils.json_to_sheet(S.visitas.map(v=>({VISITA:v.fecha,CLIENTE:v.cliente,TELEFONO:v.telefono,UNIDAD:v.unidad,ASESOR:v.asesor,'GUIA 1 RAZON 24H':v.guia24?'SI':'NO','VENTANA DESDE':sumarHabiles(v.fecha,4),'VENTANA HASTA':sumarHabiles(v.fecha,10),'CONTACTO GERENTE':v.contacto?.fecha||'',MEDIO:v.contacto?.medio||'',COMENTARIO:v.contacto?.comentario||''}))); XLSX.utils.book_append_sheet(wb,ws,'NO VENDIDOS'); }
   if(!wb.SheetNames.length){ toast('No hay datos para exportar'); return; }
-  XLSX.writeFile(wb,'Asignaciones BDC '+today()+'.xlsx');
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  saveFile('Asignaciones BDC '+today()+'.xlsx', new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 }
 
 /* =====================================================================
@@ -745,9 +847,9 @@ function vReparto(){
 }
 function agregarAsesor(f){ const n=cap(f.elements.nombre.value.trim()); if(!n) return; if(S.asesores.some(a=>a.nombre.toLowerCase()===n.toLowerCase())){ toast('Ya existe'); return; } S.asesores.push({id:uid(),nombre:n,tipo:f.elements.tipo.value,activo:true,disponible:true}); save(); render(); }
 function setAsesor(id,k,v){ const a=S.asesores.find(x=>x.id===id); if(!a) return; a[k]=v; save(); render(); }
-function renombrarAsesor(id){
+async function renombrarAsesor(id){
   const a=S.asesores.find(x=>x.id===id); if(!a) return;
-  const n=prompt(`Nuevo nombre para «${a.nombre}». Si escribes el nombre de otro asesor existente, se unen (útil para «Jonatan» y «Jonathan»).`, a.nombre);
+  const n=await ask({title:'Renombrar o unir asesor', msg:`Nuevo nombre para «${a.nombre}». Si escribes el nombre de otro asesor existente, se unen y sus leads pasan a ese nombre (útil para «Jonatan» y «Jonathan»).`, ok:'Guardar', input:a.nombre});
   if(!n||!n.trim()) return; const nn=cap(n.trim()); if(nn===a.nombre) return;
   const otro=S.asesores.find(x=>x.nombre.toLowerCase()===nn.toLowerCase() && x.id!==id);
   const destino = otro ? otro.nombre : nn;
@@ -758,14 +860,17 @@ function renombrarAsesor(id){
   save(); render(); toast(otro?'Asesores unidos':'Nombre actualizado');
 }
 function setEquipo(k,nombre,id,v){ S.equipo[k]=S.equipo[k]||{}; S.equipo[k][nombre]=S.equipo[k][nombre]||{}; if(v) S.equipo[k][nombre][id]=true; else delete S.equipo[k][nombre][id]; save(); }
-function repartirPendientes(){
+async function repartirPendientes(){
   const mes=today().slice(0,7);
   const ls=S.leads.filter(l=>!l.asesor && (l.fecha||'').startsWith(mes) && !INACTIVOS.includes(l.estatus)).sort((a,b)=>((a.fecha||'')+(a.hora||'')).localeCompare((b.fecha||'')+(b.hora||'')));
   if(!ls.length) return;
   const plan=[];
-  for(const l of ls){ const s=sugerirAsesor(l); if(s.asesor){ l.asesor=s.asesor; l.asignado=new Date().toISOString(); plan.push(`${l.nombre||l.telefono} → ${s.asesor}`); } }
+  for(const l of ls){ const s=sugerirAsesor(l); if(s.asesor){ l.asesor=s.asesor; plan.push([l,s.asesor]); } }
+  plan.forEach(([l])=>{ l.asesor=''; });
   if(!plan.length){ toast('No hay asesores disponibles'); return; }
-  if(!confirm(`Se asignarán ${plan.length} leads:\n\n${plan.slice(0,25).join('\n')}${plan.length>25?'\n…':''}\n\n¿Confirmar?`)){ S=load(); render(); return; }
+  const lista=plan.slice(0,25).map(([l,a])=>`${l.nombre||l.telefono} → ${a}`).join('\n')+(plan.length>25?'\n…':'');
+  if(!await ask({title:`Repartir ${plan.length} leads`, msg:lista, ok:'Asignar'})) return;
+  const ts=new Date().toISOString(); plan.forEach(([l,a])=>{ l.asesor=a; l.asignado=ts; });
   save(); render(); toast(`${plan.length} leads asignados`);
 }
 
@@ -825,7 +930,7 @@ function guardarCita(id){
   if(c.fecha===today() && !id) toast('Cita para hoy: envía la actualización del listado'); else toast('Cita guardada');
 }
 function setCita(id,k,v){ const c=S.citas.find(x=>x.id===id); if(!c) return; c[k]=v; if(k==='estado'&&v==='Confirmada'&&!c.confirmadaPor) c.confirmadaPor=S.config.remitente; save(); render(); }
-function borrarCita(id){ if(!confirm('¿Eliminar la cita?')) return; S.citas=S.citas.filter(c=>c.id!==id); save(); closeDlg(); render(); }
+async function borrarCita(id){ if(!await ask({title:'Eliminar cita', msg:'¿Eliminar esta cita?', ok:'Eliminar', danger:true})) return; S.citas=S.citas.filter(c=>c.id!==id); save(); closeDlg(); render(); }
 function citaDesdeLead(id){ const l=S.leads.find(x=>x.id===id); closeDlg(); editCita(null,{cliente:l.nombre,telefono:l.telefono,unidad:l.unidad,asesor:l.asesor,leadId:l.id}); }
 function listadoTexto(fecha, actualizacion){
   const cs=S.citas.filter(c=>c.fecha===fecha && !['Cancelada','Reprogramada'].includes(c.estado)).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
@@ -843,7 +948,8 @@ function enviarListado(fecha, act){
   openDlg(`<div class="dh"><h3>${esc(t.asunto)}</h3><button type="button" class="btn sm" onclick="closeDlg()">Cerrar</button></div>
   <div class="db">${to?`<p class="small muted">Para: ${esc(to)}</p>`:'<div class="note warn">Configura los correos de Hostess, Asesores, Gerente de Ventas y F&amp;I en Ajustes.</div>'}
   <div class="preview" style="margin-top:8px">${esc(t.cuerpo)}</div></div>
-  <div class="df"><button class="btn" onclick="copyText(${esc(JSON.stringify(t.asunto+'\n\n'+t.cuerpo))})">Copiar</button><a class="btn primary" href="${esc(mail)}" onclick="marcarListado('${fecha}')">Abrir en correo</a></div>`);
+  <p class="small muted" style="padding:0 16px">Si «Abrir en correo» no abre tu programa de correo, usa «Copiar» y pégalo en un correo nuevo.</p>
+  <div class="df"><button class="btn" onclick="copyText(${esc(JSON.stringify(t.asunto+'\n\n'+t.cuerpo))}); marcarListado('${fecha}')">Copiar</button><a class="btn primary" href="${esc(mail)}" onclick="marcarListado('${fecha}')">Abrir en correo</a></div>`);
 }
 function marcarListado(fecha){ const k='d:'+today(); S.checks[k]=S.checks[k]||{}; S.checks[k].d5=new Date().toISOString(); S.checks.listados=S.checks.listados||{}; S.checks.listados[fecha]=new Date().toISOString(); save(); }
 
@@ -909,7 +1015,7 @@ function guardarVisita(id){
   save(); closeDlg(); render(); toast('Visita guardada');
 }
 function setVisita(id,k,val){ const v=S.visitas.find(x=>x.id===id); if(v){ v[k]=val; save(); } }
-function borrarVisita(id){ if(!confirm('¿Eliminar la visita?')) return; S.visitas=S.visitas.filter(v=>v.id!==id); save(); closeDlg(); render(); }
+async function borrarVisita(id){ if(!await ask({title:'Eliminar visita', msg:'¿Eliminar esta visita no vendida?', ok:'Eliminar', danger:true})) return; S.visitas=S.visitas.filter(v=>v.id!==id); save(); closeDlg(); render(); }
 function scnv(id){
   const v=S.visitas.find(x=>x.id===id); if(!v) return;
   const t=S.plantillas.find(p=>p.id==='t-scnv')||S.plantillas[0];
@@ -941,7 +1047,7 @@ function vPlantillas(){
   const wa=lead?waLink(lead.telefono,txt.replace(/^Asunto:.*\n+/,'')):'';
   return `
   <div class="head"><div><h2>Plantillas de seguimiento</h2><p class="muted">Mensajes listos para WhatsApp o correo. Variables: {cliente} {asesor} {unidad} {fecha_cita} {hora_cita} {agencia} {remitente} {puesto} {telefono_agencia} {direccion}</p></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="nuevaPlantilla()">+ Nueva plantilla</button><button class="btn" onclick="if(confirm('¿Restaurar las plantillas predeterminadas? Se pierden tus cambios.')){S.plantillas=defaultTemplates(); save(); render();}">Restaurar</button></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="nuevaPlantilla()">+ Nueva plantilla</button><button class="btn" onclick="restaurarPlantillas()">Restaurar</button></div></div>
   <div class="grid g2">
     <div class="card"><h3>Plantillas</h3>
       ${cats.map(c=>`<p class="small muted" style="margin-top:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">${esc(c)}</p>
@@ -961,13 +1067,15 @@ function vPlantillas(){
           <label class="f">Categoría<input name="cat" value="${esc(t.cat)}"></label>
           <label class="f">Canal${sel('canal',['WhatsApp','Correo','SMS','Llamada'],t.canal)}</label>
           <label class="f full">Texto<textarea name="texto" style="min-height:160px">${esc(t.texto)}</textarea></label>
-          <div class="full" style="display:flex;gap:8px"><button class="btn primary">Guardar</button><button type="button" class="btn danger" onclick="if(confirm('¿Eliminar plantilla?')){S.plantillas=S.plantillas.filter(p=>p.id!=='${t.id}'); U.tplId=S.plantillas[0]?.id; save(); render();}">Eliminar</button></div>
+          <div class="full" style="display:flex;gap:8px"><button class="btn primary">Guardar</button><button type="button" class="btn danger" onclick="eliminarPlantilla('${t.id}')">Eliminar</button></div>
         </form></details>
       <p class="small muted" style="margin-top:10px">Revisa las plantillas al menos una vez al año para ajustarlas al mercado (mejores prácticas CRM). Pregunta algo útil («¿mañana o tarde?»), nunca «¿sigue interesado?».</p>
     </div>`:''}
   </div>
   ${guionHTML()}`;
 }
+async function restaurarPlantillas(){ if(!await ask({title:'Restaurar plantillas', msg:'Vuelven las plantillas predeterminadas y se pierden tus cambios.', ok:'Restaurar', danger:true})) return; S.plantillas=defaultTemplates(); U.tplId='t-nc1'; save(); render(); }
+async function eliminarPlantilla(id){ if(!await ask({title:'Eliminar plantilla', msg:'¿Eliminar esta plantilla?', ok:'Eliminar', danger:true})) return; S.plantillas=S.plantillas.filter(p=>p.id!==id); U.tplId=S.plantillas[0]?.id; save(); render(); }
 function marcaPlantilla(){ const l=S.leads.find(x=>x.id===U.tplLead); if(l && (l.contacto==='no'||l.contacto==='pendiente')){ l.plantilla=today(); save(); } }
 function guardarPlantilla(id,f){ const t=S.plantillas.find(p=>p.id===id); Object.assign(t,{titulo:f.elements.titulo.value.trim(),cat:f.elements.cat.value.trim()||'General',canal:f.elements.canal.value,texto:f.elements.texto.value}); save(); render(); toast('Plantilla guardada'); }
 function nuevaPlantilla(){ const t={id:uid(),cat:'General',canal:'WhatsApp',titulo:'Nueva plantilla',texto:'Hola {cliente}, soy {asesor} de {agencia}…'}; S.plantillas.push(t); U.tplId=t.id; save(); render(); }
@@ -1104,7 +1212,7 @@ function vAnalisis(){
     ${(()=>{ const rs=s.ls.filter(l=>problemas(l,s.dups).length).slice(0,60); return rs.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Fecha</th><th>Cliente</th><th>Teléfono</th><th>Asesor</th><th>Problemas</th></tr></thead><tbody>${rs.map(l=>`<tr class="click" onclick="editLead('${l.id}')"><td>${fmtD(l.fecha)}</td><td>${esc(l.nombre||'Sin nombre')}</td><td class="num">${esc(l.telefono)}</td><td>${esc(l.asesor||'—')}</td><td>${problemas(l,s.dups).map(p=>`<span class="tag warn" style="margin:1px">${esc(p)}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Todo en orden.</p>'; })()}
   </div>`;
 }
-function reportePDF(mes){
+async function reportePDF(mes){
   const s=stats(mes); const hoy=today();
   const est=S.estandar[mes]||{}; const pts=REACTIVOS.reduce((a,r)=>a+(est[r.id]?.ok?r.peso:0),0);
   const diasMes=[...new Set(Object.keys(S.checks).filter(k=>k.startsWith('d:'+mes)))];
@@ -1131,11 +1239,33 @@ function reportePDF(mes){
   ${conv.leads?`<p>Conversión de leads reactivos GM: <b>${pctS(conv.ventas||0,conv.leads)}</b> (${conv.ventas||0} unidades nuevas de ${conv.leads} leads) · escala de cierre de año: ${escalaConv(pct(conv.ventas||0,conv.leads))}</p>`:''}</div>
   <div class="sec"><h2>Cumplimiento de funciones de la Gerencia BDC</h2><p>${cumpl==null?'Sin registros de checklist en el mes.':`Funciones diarias completadas: <b>${cumpl} %</b> en ${diasMes.length} días con registro.`}</p></div>
   <div class="foot">Referencias: Estándar 4.1 BDC Ventas (edición 2026), Reporte de uso del CRM (VinSolutions) y guías GM de mejores prácticas BDC. Fuente de datos: registro interno de asignaciones del BDC.</div>`;
-  const prev=document.title; document.title=`Reporte BDC ${mesLabel(mes)}`;
-  document.body.classList.add('printing');
-  const done=()=>{ document.body.classList.remove('printing'); document.title=prev; window.removeEventListener('afterprint',done); };
-  window.addEventListener('afterprint',done);
-  setTimeout(()=>{ window.print(); setTimeout(done,1500); },50);
+  const r=$('#report');
+  if(!window.jspdf || !window.html2canvas){ r.innerHTML=''; toast('No cargó el generador de PDF (requiere internet).'); return; }
+  toast('Generando PDF…'); r.classList.add('render');
+  try{
+    const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'letter'});
+    const W=pdf.internal.pageSize.getWidth(), H=pdf.internal.pageSize.getHeight(), M=36, CW=W-2*M;
+    let y=M;
+    for(const el of [...r.children]){
+      const c=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',logging:false});
+      const h=c.height*CW/c.width;
+      if(h<=H-2*M && y+h>H-M){ pdf.addPage(); y=M; }
+      let sy=0;
+      while(sy<c.height){
+        let avail=H-M-y; if(avail<40){ pdf.addPage(); y=M; avail=H-2*M; }
+        const sh=Math.min(c.height-sy, Math.floor(avail*c.width/CW));
+        const part=document.createElement('canvas'); part.width=c.width; part.height=sh;
+        part.getContext('2d').drawImage(c,0,sy,c.width,sh,0,0,c.width,sh);
+        const ph=sh*CW/c.width; pdf.addImage(part.toDataURL('image/jpeg',0.92),'JPEG',M,y,CW,ph);
+        y+=ph; sy+=sh;
+      }
+      y+=4;
+    }
+    const n=pdf.getNumberOfPages();
+    for(let i=1;i<=n;i++){ pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(120); pdf.text(`Reporte BDC Ventas · ${mesLabel(mes)} · página ${i} de ${n}`, W/2, H-16, {align:'center'}); }
+    await saveFile(`Reporte BDC ${mesLabel(mes)}.pdf`, pdf.output('blob'));
+  }catch(e){ console.error(e); toast('No se pudo generar el PDF'); }
+  finally{ r.classList.remove('render'); r.innerHTML=''; }
 }
 function escalaConv(p){ return p>=2.5?'1.0 % (≥ 2.5 %)':p>=2?'0.5 % (2.0 a 2.49 %)':'0 % (< 2.0 %)'; }
 
@@ -1200,25 +1330,28 @@ function vAjustes(){
     <div class="full"><button class="btn primary">Guardar</button></div>
   </form></div>
   <div class="card"><h3>Respaldo</h3>
-  <p class="small">La información se guarda <b>solo en este navegador</b>. Descarga un respaldo cada semana y guárdalo en la carpeta compartida.</p>
+  <p class="small">${STORE.mode==='db'?'La información se guarda en tu cuenta, en un espacio privado que solo tú ves.':'La información se guarda <b>solo en este navegador</b>.'} Descarga un respaldo cada semana y guárdalo en la carpeta compartida.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
     <button class="btn primary" onclick="respaldo()">Descargar respaldo</button>
     <label class="btn" for="fileJson">Restaurar respaldo</label><input id="fileJson" type="file" accept=".json" hidden onchange="restaurar(this.files[0]); this.value=''">
-    <button class="btn danger" onclick="if(confirm('¿Borrar TODA la información de este navegador? Descarga un respaldo antes.')){localStorage.removeItem(KEY); S=load(); render();}">Borrar todo</button>
+    <button class="btn danger" onclick="borrarTodo()">Borrar todo</button>
   </div>
   <p class="small muted" style="margin-top:10px">${S.leads.length} leads · ${S.citas.length} citas · ${S.visitas.length} visitas · ${S.asesores.length} asesores</p></div></div>`;
 }
+async function borrarTodo(){ if(!await ask({title:'Borrar toda la información', msg:'Se borran leads, citas, visitas, equipo y checklists. Descarga un respaldo antes. ¿Continuar?', ok:'Borrar todo', danger:true})) return; S=migrate({}); save(); render(); toast('Información borrada'); }
 function guardarAjustes(f){ for(const k of ['agencia','remitente','puesto','telefono','direccion','correos','lada']) S.config[k]=f.elements[k].value.trim(); save(); render(); toast('Ajustes guardados'); }
-function respaldo(){ downloadBlob('respaldo-bdc-'+today()+'.json', new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); }
+function respaldo(){ saveFile('respaldo-bdc-'+today()+'.json', new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); }
 function restaurar(file){
   if(!file) return; const rd=new FileReader();
-  rd.onload=e=>{ try{ const d=JSON.parse(e.target.result); if(!d||!Array.isArray(d.leads)) throw new Error('Archivo no válido'); if(!confirm('Esto reemplaza la información actual. ¿Continuar?')) return; S=migrate(d); save(); render(); toast('Respaldo restaurado'); }catch(err){ alert('No se pudo restaurar: '+err.message); } };
+  rd.onload=async e=>{ try{ const d=JSON.parse(e.target.result); if(!d||!Array.isArray(d.leads)) throw new Error('El archivo no es un respaldo de esta app.'); if(!await ask({title:'Restaurar respaldo', msg:`El respaldo tiene ${d.leads.length} leads y reemplaza la información actual. ¿Continuar?`, ok:'Restaurar', danger:true})) return; S=migrate(d); save(); render(); toast('Respaldo restaurado'); }catch(err){ avisar('No se pudo restaurar', err.message); } };
   rd.readAsText(file);
 }
 
 /* ===================================================================== */
 render();
-setInterval(()=>{ if(route()==='hoy' && !$('#dlg').open) render(); }, 60000);
+updateSync();
+initStore();
+setInterval(()=>{ if(route()==='hoy' && !$('#dlg').open && !$('#ask').open) render(); }, 60000);
 </script>
 </body>
 </html>
