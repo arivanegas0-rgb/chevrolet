@@ -25,7 +25,7 @@ Aplicación web de una sola página (`index.html`) para optimizar los procesos d
 
 ## Diseño
 
-Tema único blanco y gris, con menú lateral agrupado (Día a día, Comunicación, Gestión) y barra de secciones en celular. El color se usa solo para estados.
+Paleta blanco, rosa pastel (acciones y sección activa) y amarillo pastel (fondo, avisos y siguientes pasos), con menú lateral agrupado (Día a día, Comunicación, Gestión) y barra de secciones en celular. El color se usa solo para estados.
 
 ## Datos
 
