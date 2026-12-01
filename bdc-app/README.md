@@ -18,6 +18,7 @@ Aplicación web de una sola página (`index.html`) para optimizar los procesos d
 | Reparto y equipo | Sistema de repartición de leads (unificación de duplicados vigentes, descartados/caducados a asesora digital, turno por carga) y cumplimiento diario de funciones del asesor digital. |
 | Citas | Agenda, confirmación y listado de citas del día siguiente por correo (Estándar 4.1.3). |
 | No vendidos | Fresh-up sin crédito ni anticipo: guía de una razón 24 h y ventana de contacto del día hábil 4 al 10 (SCNV). |
+| Rol de guardias | Calendario mensual de guardias (agencia mañana y tarde, módulos Walmart y Multiplaza), conflictos de horario, guardias por asesor, vacaciones y edición por día. El reparto de leads de piso asigna a quien está de guardia en la agencia en ese horario. Diciembre 2026 viene cargado. |
 | WhatsApp | Medición con chats exportados de WhatsApp Business (.txt o .zip): primera respuesta, respuestas en menos de 90 min en horario de atención, si el cliente contestó, seguimientos en la primera semana, días entre seguimientos y clientes esperando respuesta. Solo guarda tiempos, no el texto. |
 | Plantillas y guion | Plantillas de seguimiento con variables, envío por WhatsApp y guion telefónico interactivo EOD 4.1-GTI (escucha activa, TED, SPIN). |
 | Análisis y PDF | Análisis de seguimientos por mes y asesor, calidad de datos, referencias de la industria y reporte PDF. |
