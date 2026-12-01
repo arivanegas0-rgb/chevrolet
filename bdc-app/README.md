@@ -18,9 +18,14 @@ Aplicación web de una sola página (`index.html`) para optimizar los procesos d
 | Reparto y equipo | Sistema de repartición de leads (unificación de duplicados vigentes, descartados/caducados a asesora digital, turno por carga) y cumplimiento diario de funciones del asesor digital. |
 | Citas | Agenda, confirmación y listado de citas del día siguiente por correo (Estándar 4.1.3). |
 | No vendidos | Fresh-up sin crédito ni anticipo: guía de una razón 24 h y ventana de contacto del día hábil 4 al 10 (SCNV). |
+| WhatsApp | Medición con chats exportados de WhatsApp Business (.txt o .zip): primera respuesta, respuestas en menos de 90 min en horario de atención, si el cliente contestó, seguimientos en la primera semana, días entre seguimientos y clientes esperando respuesta. Solo guarda tiempos, no el texto. |
 | Plantillas y guion | Plantillas de seguimiento con variables, envío por WhatsApp y guion telefónico interactivo EOD 4.1-GTI (escucha activa, TED, SPIN). |
 | Análisis y PDF | Análisis de seguimientos por mes y asesor, calidad de datos, referencias de la industria y reporte PDF. |
 | Responsabilidades | Funciones de la Gerencia BDC (diario, semanal, mensual), Estándar 4.1 con puntaje y conversión de leads reactivos 2.5 %. |
+
+## Diseño
+
+Tema único blanco y gris, con menú lateral agrupado (Día a día, Comunicación, Gestión) y barra de secciones en celular. El color se usa solo para estados.
 
 ## Datos
 
