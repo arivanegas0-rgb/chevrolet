@@ -125,6 +125,14 @@ table.t td.r,table.t th.r{text-align:right}
 .note.bad{background:var(--bad-soft);border-color:var(--bad)}
 .note.good{background:var(--good-soft);border-color:var(--good)}
 .preview{white-space:pre-wrap;background:var(--surface2);border:1px dashed var(--line);border-radius:8px;padding:12px;font-size:.92rem}
+.seq{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-top:6px}
+.seq button{flex:0 0 auto;max-width:200px;text-align:left;font:inherit;font-size:.8rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 9px;cursor:pointer;white-space:normal}
+.seq button .d{display:block;font-size:.72rem;color:var(--muted)}
+.seq button.done{background:var(--good-soft);border-color:transparent}
+.seq button.next{border-color:var(--warn);background:var(--warn-soft)}
+.seq button.on{outline:2px solid var(--info);outline-offset:1px}
+mark.falta{background:var(--warn-soft);color:var(--warn);border:1px dashed var(--warn);border-radius:4px;padding:0 4px;font-weight:600}
+mark.falta::before{content:"falta: "}
 .step{border-left:3px solid var(--accent);padding:4px 0 4px 12px;margin:12px 0}
 .step b.n{display:inline-block;background:var(--accent);color:#1b1404;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;font-size:.8rem;margin-right:6px}
 .choice{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -193,27 +201,108 @@ const CITA_ESTADOS = ['Agendada','Confirmada','Cumplida','No asistió','Reprogra
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
 function defaultTemplates(){
+  // dia = días desde el inicio de la situación (ingreso del lead, fecha de cita, entrega)
   return [
-    {id:'t-nc1', cat:'No contactados', canal:'WhatsApp', titulo:'No contactado · 1er intento (día 1)',
-     texto:'Hola {cliente}, soy {asesor} de {agencia}. Recibimos tu solicitud de información sobre {unidad} e intenté llamarte sin éxito.\n\n¿Te acomoda más que te marque por la mañana o por la tarde? Así te comparto disponibilidad, precio y promociones vigentes.'},
-    {id:'t-nc2', cat:'No contactados', canal:'WhatsApp', titulo:'No contactado · 2º intento (día 2-3)',
-     texto:'{cliente}, te escribe {asesor} de {agencia}. Tengo la información de {unidad} lista para ti: versiones, precio de lista, precio con promoción y cuánto te ahorras.\n\n¿Ya tuviste oportunidad de hacer prueba de manejo? Puedo apartarte un horario hoy o mañana.'},
-    {id:'t-nc3', cat:'No contactados', canal:'Correo', titulo:'No contactado · correo CRM',
-     texto:'Asunto: Tu información de {unidad} en {agencia}\n\nHola {cliente}:\n\nGracias por tu interés en {unidad}. Intentamos comunicarnos contigo por teléfono para darte la información que solicitaste.\n\nPara ahorrarte tiempo, dime:\n1. ¿Cuál es el mejor horario para llamarte?\n2. ¿Te interesa contado, crédito o tomar tu auto a cuenta?\n\nCon esos datos te envío la cotización exacta.\n\nSaludos,\n{asesor}\n{agencia} · {telefono_agencia}'},
-    {id:'t-cita', cat:'Citas', canal:'WhatsApp', titulo:'Confirmación de cita',
-     texto:'{cliente}, te confirmo tu cita en {agencia} el {fecha_cita} a las {hora_cita}. Te atenderá {asesor}, quien ya tendrá lista la {unidad} para ti.\n\nDirección: {direccion}\nSi se te presenta algo, ¿me avisas por este medio para reprogramar?'},
-    {id:'t-rec', cat:'Citas', canal:'WhatsApp', titulo:'Recordatorio el mismo día',
-     texto:'¡Buen día {cliente}! Te recuerdo que hoy a las {hora_cita} te esperamos en {agencia} para conocer la {unidad}. {asesor} ya tiene todo listo. ¿Sigue en pie?'},
-    {id:'t-perd', cat:'Citas', canal:'WhatsApp', titulo:'Cita perdida · reagendar',
-     texto:'Hola {cliente}, te esperábamos en {agencia} y no coincidimos. ¡No te preocupes! La {unidad} sigue disponible para que la conozcas.\n\n¿Qué te acomoda mejor, hoy o mañana? ¿Por la mañana o por la tarde?'},
-    {id:'t-scnv', cat:'No vendidos (SCNV)', canal:'WhatsApp', titulo:'SCNV · Diálogo de una razón (día 4-10)',
-     texto:'Hola {cliente}, soy {remitente}, {puesto} de {agencia}. Gracias por visitarnos y conocer la {unidad} con {asesor}.\n\nQueremos mejorar: si hubiera UNA sola razón que te impidió llevarte tu {unidad} ese día, ¿cuál sería?\n\nCon tu respuesta podemos buscarte una mejor opción.'},
-    {id:'t-fria', cat:'Base fría / posventa', canal:'WhatsApp', titulo:'Facturas liberadas · base fría',
-     texto:'Hola {cliente}, te saluda {asesor} de {agencia}. Queremos agradecerte por confiar en nosotros y saber cómo te ha ido con tu vehículo.\n\n¿Tienes algún familiar o amigo que esté buscando auto? Con gusto lo atendemos con la misma atención que a ti.'},
-    {id:'t-post', cat:'Base fría / posventa', canal:'WhatsApp', titulo:'Posventa · 7 días después de la compra',
-     texto:'¡Hola {cliente}! Ya llevas una semana con tu {unidad}. ¿Cómo te ha ido? ¿Hay algo de la configuración (Bluetooth, OnStar, app myChevrolet) que te podamos ayudar a dejar listo?\n\nRecuerda que tu primer servicio lo puedes agendar aquí mismo con nosotros.'}
+    {id:'t-nc1', cat:'1 · Lead no contactado', canal:'WhatsApp', dia:0, titulo:'Primer mensaje tras llamada sin respuesta',
+     objetivo:'Enviar en los primeros 20 minutos, justo después de la llamada que no contestó. Pregunta guiada: mañana o tarde.',
+     texto:'{saludo} {nombre}, le saluda {asesor} de {agencia}. Recibimos su solicitud de información de la {unidad} y le marqué hace un momento sin poder localizarle.\n\n¿Le marco en la mañana o en la tarde? Así le comparto disponibilidad y la promoción de este mes.'},
+    {id:'t-nc3', cat:'1 · Lead no contactado', canal:'Correo', dia:1, titulo:'Correo desde el CRM',
+     objetivo:'Plantilla de correo para No contactados (función diaria del asesor digital). Dos preguntas fáciles de responder.',
+     asunto:'{nombre}, su información de la {unidad} en {agencia}',
+     texto:'{saludo} {nombre}:\n\nGracias por su interés en la {unidad}. Intentamos comunicarnos con usted por teléfono para darle la información que solicitó.\n\nPara enviarle una cotización exacta, solo necesito dos datos:\n1. ¿Qué horario le acomoda para una llamada de 5 minutos?\n2. ¿Le interesa contado, crédito o tomar su auto actual a cuenta?\n\nQuedo atento,\n{asesor}\n{agencia} · {telefono_agencia}'},
+    {id:'t-nc2', cat:'1 · Lead no contactado', canal:'WhatsApp', dia:1, titulo:'Segundo intento',
+     objetivo:'Día 1: llamar de nuevo y, si no contesta, enviar este mensaje. Los mejores distribuidores llaman 4 veces la primera semana.',
+     texto:'{saludo} {nombre}, soy {asesor} de {agencia}. Ya tengo lista su información de la {unidad}: versiones disponibles, precio y promoción vigente.\n\n¿Se la envío por aquí o prefiere una llamada breve hoy por la tarde?'},
+    {id:'t-nc4', cat:'1 · Lead no contactado', canal:'WhatsApp', dia:3, titulo:'Precio en tres formas',
+     objetivo:'Transparencia de precio: lista, promoción y ahorro (práctica de los mejores distribuidores). Cierra con prueba de manejo hoy o mañana.',
+     texto:'{nombre}, le comparto la propuesta de la {unidad} {version}:\n\n• Precio de lista: {precio_lista}\n• Precio con promoción: {precio_promo}\n• Usted ahorra: {ahorro}\n\nPara que la conozca en persona, ¿le aparto una prueba de manejo hoy o mañana?'},
+    {id:'t-nc5', cat:'1 · Lead no contactado', canal:'WhatsApp', dia:7, titulo:'Prueba de manejo',
+     objetivo:'Fin de la primera semana, cuando la mayoría de los clientes decide. Ofrece algo concreto con dos opciones.',
+     texto:'{saludo} {nombre}, ¿ya tuvo oportunidad de manejar una {unidad}? Esta semana tenemos unidad disponible para prueba de manejo y le dejo todo listo para que no espere.\n\n¿Le funciona más entre semana o el sábado?'},
+    {id:'t-nc6', cat:'1 · Lead no contactado', canal:'WhatsApp', dia:14, titulo:'Opciones de pago',
+     objetivo:'Reactivar con un tema nuevo: crédito, contado o toma a cuenta.',
+     texto:'{saludo} {nombre}, muchas personas que buscan una {unidad} nos preguntan por opciones de pago. Le puedo cotizar con el enganche que usted elija y, si tiene un auto actual, revisar cuánto le damos a cuenta.\n\n¿Qué le interesa más: crédito, contado o tomar su auto a cuenta?'},
+    {id:'t-nc7', cat:'1 · Lead no contactado', canal:'WhatsApp', dia:30, titulo:'Cierre amable (antes de darlo por perdido)',
+     objetivo:'Los mejores distribuidores esperan 35 días antes de marcar un lead como perdido. Pide permiso para seguir en contacto.',
+     texto:'{saludo} {nombre}, le escribo una última vez sobre la {unidad} para no saturarle de mensajes. Si más adelante retoma la búsqueda, guarde este número: con gusto le atiendo yo, {asesor}, en {agencia}.\n\n¿Prefiere que le escriba el próximo mes con las nuevas promociones o lo dejamos aquí?'},
+
+    {id:'t-cs1', cat:'2 · Contactado sin cita', canal:'WhatsApp', dia:0, titulo:'Cotización y propuesta de cita',
+     objetivo:'Después de la llamada: cotización en tres formas y dos opciones de horario (guion EOD 4.1: «para no hacerlo esperar», :15 o :45).',
+     texto:'{nombre}, como lo platicamos, le envío la cotización de la {unidad} {version}:\n\n• Precio de lista: {precio_lista}\n• Precio con promoción: {precio_promo}\n• Usted ahorra: {ahorro}\n• Enganche: {enganche} · {plazo} meses de {mensualidad}\n\nPara que la vea y la maneje, tengo espacio {opcion_1} o {opcion_2}. ¿Cuál le acomoda?'},
+    {id:'t-cs2', cat:'2 · Contactado sin cita', canal:'WhatsApp', dia:2, titulo:'Seguimiento a la cotización',
+     objetivo:'Pregunta útil sobre la cotización, nunca «¿sigue interesado?».',
+     texto:'{saludo} {nombre}, ¿pudo revisar la cotización de la {unidad}? Si quiere ajustar enganche o plazo, dígame el monto que le acomoda y se la recalculo hoy mismo.'},
+    {id:'t-cs3', cat:'2 · Contactado sin cita', canal:'WhatsApp', dia:null, titulo:'Crédito autorizado sin respuesta',
+     objetivo:'Cuando el crédito ya está autorizado y el cliente dejó de contestar.',
+     texto:'{saludo} {nombre}, tengo buenas noticias: su crédito para la {unidad} ya está autorizado. Para apartar la unidad solo falta su visita para revisar documentos.\n\n¿Puede pasar hoy o mañana? Le espero con todo listo.'},
+    {id:'t-cs4', cat:'2 · Contactado sin cita', canal:'WhatsApp', dia:null, titulo:'Pregunta por otra marca',
+     objetivo:'El cliente pidió un modelo de otra marca: ofrecer la alternativa de nuestro inventario y una comparación.',
+     texto:'{saludo} {nombre}, gracias por escribirnos. Además del modelo que está viendo, le recomiendo conocer la {unidad}: está en el mismo rango y {beneficio}.\n\n¿Le envío una comparación lado a lado para que decida con calma?'},
+    {id:'t-cs5', cat:'2 · Contactado sin cita', canal:'WhatsApp', dia:null, titulo:'Cliente de otra ciudad',
+     objetivo:'Clientes de Mérida, Cancún, Belice u otra ciudad: adelantar el proceso a distancia.',
+     texto:'{saludo} {nombre}, aunque está en {ciudad}, podemos adelantar casi todo a distancia: cotización, solicitud de crédito y apartado de la {unidad}. Solo vendría una vez, para la entrega.\n\n¿Empezamos con su cotización por aquí?'},
+
+    {id:'t-cita', cat:'3 · Citas', canal:'WhatsApp', dia:-1, titulo:'Confirmación de cita',
+     objetivo:'Un día antes de la cita (o al agendarla). Dirección, quién le atiende y qué traer.',
+     texto:'{saludo} {nombre}, le confirmo su cita en {agencia}:\n\nFecha: {fecha_cita}, {hora_cita} h\nLe atiende: {asesor}\nDirección: {direccion}\n\nTendremos lista la {unidad} para su prueba de manejo. Si piensa tramitar crédito, traiga INE y comprobante de domicilio. Si se le complica, ¿me avisa por aquí para reprogramar?'},
+    {id:'t-rec', cat:'3 · Citas', canal:'WhatsApp', dia:0, titulo:'Recordatorio el mismo día',
+     objetivo:'La mañana de la cita.',
+     texto:'{saludo} {nombre}, le recuerdo que hoy a las {hora_cita} h le esperamos en {agencia}. {asesor} ya tiene lista la {unidad} para usted. ¿Le esperamos a esa hora?'},
+    {id:'t-perd', cat:'3 · Citas', canal:'WhatsApp', dia:0, titulo:'Cita perdida · reagendar hoy',
+     objetivo:'El mismo día que no llegó. Sin reclamos: dos opciones para reagendar.',
+     texto:'{nombre}, hoy le esperábamos y no coincidimos; no se preocupe. La {unidad} sigue disponible para usted.\n\n¿Le acomoda mañana por la mañana o por la tarde?'},
+    {id:'t-perd2', cat:'3 · Citas', canal:'WhatsApp', dia:3, titulo:'Cita perdida · video de la unidad',
+     objetivo:'Tres días después: los videos de walkaround generan un contacto más productivo.',
+     texto:'{saludo} {nombre}, le escribe {asesor} de {agencia}. Quedó pendiente su visita para conocer la {unidad}. Si le queda más cómodo, le envío un video recorriendo la unidad y resolvemos sus dudas por aquí.\n\n¿Se lo mando?'},
+
+    {id:'t-g1r', cat:'4 · No vendidos', canal:'WhatsApp', dia:1, titulo:'Guía de una razón (asesor, 24 h)',
+     objetivo:'Estándar 4.1.3: el asesor la aplica a las 24 h de la visita.',
+     texto:'{saludo} {nombre}, le saluda {asesor} de {agencia}. Gracias por visitarnos y conocer la {unidad}.\n\nSi hubo una sola razón que le impidió llevársela, ¿cuál sería? Con eso puedo buscarle una mejor opción.'},
+    {id:'t-scnv', cat:'4 · No vendidos', canal:'WhatsApp', dia:4, titulo:'SCNV · Gerente (día hábil 4 a 10)',
+     objetivo:'Estándar 4.1.3: contacto del Gerente entre el día hábil 4 y 10, documentado en CRM. No aplica a negociaciones calientes.',
+     texto:'{saludo} {nombre}, soy {remitente}, {puesto} de {agencia}. Hace unos días nos visitó para conocer la {unidad} con {asesor} y quiero asegurarme de que recibió la atención que merece.\n\nSi hubo una sola razón por la que no la llevó ese día, ¿me la comparte? Con eso le buscamos la mejor alternativa.'},
+
+    {id:'t-entrega', cat:'5 · Vendidos y posventa', canal:'WhatsApp', dia:0, titulo:'Agradecimiento por la compra',
+     objetivo:'El día de la entrega.',
+     texto:'{nombre}, ¡felicidades por su nueva {unidad}! Gracias por confiar en {agencia}. Cualquier duda con su vehículo, aquí estoy para ayudarle: {asesor}.'},
+    {id:'t-post', cat:'5 · Vendidos y posventa', canal:'WhatsApp', dia:7, titulo:'Primera semana',
+     objetivo:'Leads de llamada entrante: contacto 7 días después de la compra.',
+     texto:'{saludo} {nombre}, ya lleva una semana con su {unidad}. ¿Cómo le ha ido? Si quiere, le ayudo a dejar listos el Bluetooth, OnStar y la app myChevrolet.\n\nRecuerde que su primer servicio lo puede agendar aquí mismo con nosotros.'},
+    {id:'t-serv', cat:'5 · Vendidos y posventa', canal:'WhatsApp', dia:14, titulo:'Invitación al servicio',
+     objetivo:'Convertir al cliente de Ventas en cliente de Servicio.',
+     texto:'{saludo} {nombre}, para que su {unidad} conserve su garantía, le recordamos que su primer servicio lo puede hacer en el taller de {agencia}.\n\n¿Le aparto fecha? Respóndame con el día que le acomode.'},
+    {id:'t-ref', cat:'5 · Vendidos y posventa', canal:'WhatsApp', dia:60, titulo:'Referidos (60 días)',
+     objetivo:'Leads de internet y chat: contacto hasta 60 días después de la compra.',
+     texto:'{saludo} {nombre}, ya lleva dos meses con su {unidad}. ¿Cómo le ha ido?\n\nSi quedó contento con la atención, nos ayuda mucho que nos recomiende: a quien venga de su parte lo atiendo personalmente.'},
+    {id:'t-fria', cat:'5 · Vendidos y posventa', canal:'WhatsApp', dia:null, titulo:'Facturas liberadas · base fría',
+     objetivo:'Clientes del reporte de facturas liberadas de F&I.',
+     texto:'{saludo} {nombre}, le saluda {asesor} de {agencia}. Queremos agradecerle por confiar en nosotros y saber cómo le ha ido con su vehículo.\n\n¿Tiene algún familiar o amigo que esté buscando auto? Con gusto lo atendemos con la misma atención que a usted.'}
   ];
 }
+const TPL_VER = 2;
+// Huellas de las plantillas de la versión 1: si una plantilla no se editó, se actualiza sola
+const TPL_V1 = {"t-nc1":"1yroyck","t-nc2":"17wln6f","t-nc3":"yh6itf","t-cita":"1khk2oc","t-rec":"1tbv11a","t-perd":"1slix35","t-scnv":"lb6py6","t-fria":"muuhg3","t-post":"1ccfbt6"};
+function huella(t){ let x=5381; for(const c of String(t)) x=((x*33)^c.codePointAt(0))>>>0; return x.toString(36); }
+function migrarPlantillas(s){
+  if((s.tplVer||1) >= TPL_VER) return;
+  const nuevas = defaultTemplates(); const porId = new Map(nuevas.map(t=>[t.id,t]));
+  const propias = [];
+  const actuales = new Map((s.plantillas||[]).map(p=>[p.id,p]));
+  for(const [id,p] of actuales){
+    if(porId.has(id)){ if(TPL_V1[id] && huella(p.texto)!==TPL_V1[id]) porId.set(id, Object.assign({}, porId.get(id), {texto:p.texto, titulo:p.titulo})); }
+    else propias.push(p);
+  }
+  s.plantillas = [...porId.values(), ...propias];
+  s.tplVer = TPL_VER;
+}
+/* Secuencias de seguimiento por situación del cliente (calendarios de las guías GM y VinSolutions) */
+const SECUENCIAS = {
+  nocontactado:{label:'Lead no contactado', pasos:['t-nc1','t-nc3','t-nc2','t-nc4','t-nc5','t-nc6','t-nc7']},
+  enganchado:{label:'Contactado sin cita', pasos:['t-cs1','t-cs2','t-nc5','t-nc6','t-nc7']},
+  cita:{label:'Cita agendada', pasos:['t-cita','t-rec']},
+  citaperdida:{label:'Cita perdida', pasos:['t-perd','t-perd2','t-nc6','t-nc7']},
+  vendido:{label:'Vendido', pasos:['t-entrega','t-post','t-serv','t-ref']}
+};
 
 const FUNCIONES = [
   // [id, frecuencia, texto, referencia]
@@ -261,7 +350,8 @@ function migrate(s){
   s.leads = s.leads || [];
   s.citas = s.citas || [];
   s.visitas = s.visitas || [];
-  s.plantillas = s.plantillas || defaultTemplates();
+  if(!s.plantillas){ s.plantillas = defaultTemplates(); s.tplVer = TPL_VER; }
+  migrarPlantillas(s);
   s.checks = s.checks || {};
   s.equipo = s.equipo || {};
   s.estandar = s.estandar || {};
@@ -514,7 +604,7 @@ const TABS = [
   ['hoy','Hoy'],['leads','Leads'],['reparto','Reparto y equipo'],['citas','Citas'],['novend','No vendidos'],
   ['plantillas','Plantillas y guion'],['analisis','Análisis y PDF'],['resp','Responsabilidades'],['ajustes','Ajustes']
 ];
-const U = { leadMes:'', leadAsesor:'', leadEst:'', leadProb:'', q:'', anMes:'', tplId:'t-nc1', tplLead:'', respTab:'func', citaDesde:'', guion:{} };
+const U = { leadMes:'', leadAsesor:'', leadEst:'', leadProb:'', q:'', anMes:'', tplId:'t-nc1', tplLead:'', tplVars:{}, respTab:'func', citaDesde:'', guion:{} };
 function route(){ return (location.hash||'#hoy').slice(1).split('?')[0] || 'hoy'; }
 function renderTabs(){
   const r = route();
@@ -547,6 +637,7 @@ function vHoy(){
   const nvHoy = nv.filter(x=>x.st.k==='ventana'||x.st.k==='ultimo');
   const nvVenc = nv.filter(x=>x.st.k==='vencido');
   const dk='d:'+hoy, items=FUNCIONES.filter(f=>f[1]==='diario'), hechas=items.filter(f=>S.checks[dk]?.[f[0]]).length;
+  const seg=seguimientosHoy();
   const listaLead = (arr, extra) => arr.length ? `<ul class="list">${arr.slice(0,8).map(l=>`<li><div><b>${esc(l.nombre||'Sin nombre')}</b> <span class="muted small">${esc(l.telefono)}</span><br><span class="small muted">${esc(l.unidad||'—')} · ${esc(l.fuente||'')} · ${fmtD(l.fecha)} ${esc(l.hora||'')}</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${extra(l)}<button class="btn sm" onclick="editLead('${l.id}')">Abrir</button></div></li>`).join('')}</ul>${arr.length>8?`<p class="small muted">y ${arr.length-8} más…</p>`:''}` : '<p class="empty">Nada pendiente 🎉</p>';
   return `
   <div class="head"><div><h2>Hoy, ${fmtDL(hoy)}</h2><p class="muted">Lo que necesita atención antes de cerrar el día.</p></div>
@@ -561,6 +652,10 @@ function vHoy(){
   </div>
   <div class="grid g2">
     <div class="card"><h3>Leads esperando primer contacto</h3>${listaLead(pendientes, l=>slaTag(slaMin(l))+(l.asesor?`<span class="tag">${esc(l.asesor)}</span>`:'<span class="tag bad">Sin asesor</span>'))}</div>
+    <div class="card"><h3>Seguimientos que tocan hoy (${seg.length})</h3>
+      <p class="small muted">Siguiente mensaje de la secuencia de cada cliente según su situación.</p>
+      ${seg.length?`<ul class="list">${seg.slice(0,8).map(({l,q})=>`<li><div><b>${esc(l.nombre||'Sin nombre')}</b> <span class="muted small">${esc(l.telefono)}</span><br><span class="small muted">${esc(q.label)} · ${esc(q.sig.t.titulo)}${q.sig.fecha<hoy?` · desde ${fmtD(q.sig.fecha)}`:''}</span></div><div style="display:flex;gap:6px;align-items:center">${l.asesor?`<span class="tag">${esc(l.asesor)}</span>`:''}<button class="btn sm" onclick="usarPlantilla('${l.id}')">Preparar</button></div></li>`).join('')}</ul>${seg.length>8?`<p class="small muted">y ${seg.length-8} más…</p>`:''}`:'<p class="empty">Al día con los seguimientos.</p>'}
+    </div>
     <div class="card"><h3>Listado de citas de mañana (${fmtD(manana)})</h3>
       ${citasMan.length?`<ul class="list">${citasMan.sort((a,b)=>(a.hora||'').localeCompare(b.hora||'')).map(c=>`<li><div><b>${esc(c.hora||'--:--')}</b> · ${esc(c.cliente)} <span class="muted small">· ${esc(c.unidad||'')}</span></div><span class="tag">${esc(c.asesor||'—')}</span></li>`).join('')}</ul>`:'<p class="empty">Sin citas registradas para mañana.</p>'}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn accent" onclick="enviarListado('${manana}')">Enviar listado por correo</button><button class="btn" onclick="enviarListado('${hoy}', true)">Actualización de hoy</button></div>
@@ -651,6 +746,7 @@ function editLead(id){
       <label class="f">Hora de ingreso<input type="time" name="hora" value="${esc(l.hora||'')}"></label>
       <label class="f">Teléfono<input name="telefono" value="${esc(l.telefono)}" required inputmode="tel" oninput="leadLive()"></label>
       <label class="f">Nombre del cliente<input name="nombre" value="${esc(l.nombre)}" placeholder="Pídelo siempre: «Por cierto, ¿su nombre es…?»"></label>
+      <label class="f">Correo<input name="correo" type="email" value="${esc(l.correo||'')}"></label>
       <label class="f">Unidad de interés<input name="unidad" list="dlUnidades" value="${esc(l.unidad)}"></label>
       <label class="f">Fuente${sel('fuente',FUENTES,l.fuente)}</label>
       <label class="f">Campaña${sel('campana',CAMPANAS.map(c=>[c,c||'—']),l.campana||'')}</label>
@@ -664,10 +760,11 @@ function editLead(id){
       <label class="f full">Comentarios del asesor<textarea name="coment">${esc(l.coment)}</textarea></label>
     </div>
     <datalist id="dlUnidades">${UNIDADES.map(u=>`<option value="${esc(u)}">`).join('')}</datalist>
+    ${(()=>{ const q=l.id?secuenciaLead(l):null; return q?`<p class="small" style="margin-top:8px">Seguimiento: <b>${esc(q.label)}</b> · ${(l.toques||[]).length} mensajes enviados · ${q.sig?`siguiente: ${esc(q.sig.t.titulo)} (${fmtD(q.sig.fecha)})`:'secuencia completa'}</p>`:''; })()}
     ${l.primerIntento?`<p class="small muted" style="margin-top:8px">Primer intento de contacto: ${new Date(l.primerIntento).toLocaleString('es-MX')} · respuesta ${slaTag(slaMin(l))}</p>`:''}
   </div>
   <div class="df">
-    ${l.id?`<button type="button" class="btn danger" onclick="borrarLead('${l.id}')">Eliminar</button><button type="button" class="btn" onclick="usarPlantilla('${l.id}')">Plantilla / WhatsApp</button><button type="button" class="btn" onclick="citaDesdeLead('${l.id}')">Agendar cita</button>`:''}
+    ${l.id?`<button type="button" class="btn danger" onclick="borrarLead('${l.id}')">Eliminar</button><button type="button" class="btn" onclick="usarPlantilla('${l.id}')">Seguimiento / plantilla</button><button type="button" class="btn" onclick="citaDesdeLead('${l.id}')">Agendar cita</button>`:''}
     <button class="btn primary" type="submit">Guardar</button>
   </div></form>`);
   const f=$('#leadForm'); ['fuente','asesor'].forEach(n=>f.elements[n].addEventListener('change',leadLive));
@@ -692,10 +789,12 @@ function guardarLead(id){
   const prevContacto = l ? l.contacto : 'pendiente';
   const prevAsesor = l ? l.asesor : '';
   if(!l){ l={id:uid(), creado:new Date().toISOString()}; S.leads.push(l); }
-  Object.assign(l,{fecha:g('fecha'),hora:g('hora'),telefono:g('telefono'),nombre:g('nombre'),unidad:g('unidad'),fuente:g('fuente'),campana:g('campana'),asesor:g('asesor'),contacto:f.elements.contacto.value,crm:g('crm'),estatus:g('estatus'),plantilla:g('plantilla'),obs:g('obs'),coment:g('coment')});
+  Object.assign(l,{fecha:g('fecha'),hora:g('hora'),telefono:g('telefono'),nombre:g('nombre'),correo:g('correo'),unidad:g('unidad'),fuente:g('fuente'),campana:g('campana'),asesor:g('asesor'),contacto:f.elements.contacto.value,crm:g('crm'),estatus:g('estatus'),plantilla:g('plantilla'),obs:g('obs'),coment:g('coment')});
   if(l.asesor && l.asesor!==prevAsesor) l.asignado=new Date().toISOString();
   if(prevContacto==='pendiente' && l.contacto!=='pendiente' && l.contacto && !l.primerIntento) l.primerIntento=new Date().toISOString();
   if(l.estatus==='Nuevo' && l.contacto==='si') l.estatus='Prospección';
+  if(l.contacto==='si' && !l.contactoFecha) l.contactoFecha=today();
+  if(['Venta lograda','Post venta'].includes(l.estatus) && !l.vendido) l.vendido=today();
   save(); closeDlg(); render(); toast('Lead guardado');
 }
 async function borrarLead(id){ if(!await ask({title:'Eliminar lead', msg:'Se borra este registro de la app. ¿Continuar?', ok:'Eliminar', danger:true})) return; S.leads=S.leads.filter(l=>l.id!==id); save(); closeDlg(); render(); }
@@ -1019,7 +1118,7 @@ async function borrarVisita(id){ if(!await ask({title:'Eliminar visita', msg:'¿
 function scnv(id){
   const v=S.visitas.find(x=>x.id===id); if(!v) return;
   const t=S.plantillas.find(p=>p.id==='t-scnv')||S.plantillas[0];
-  const txt=llenar(t.texto,{cliente:v.cliente,asesor:v.asesor,unidad:v.unidad||'unidad'});
+  const txt=llenar(t.texto,{cliente:v.cliente,asesor:v.asesor,unidad:v.unidad||'unidad'}).replace(/\{\w+\}/g,'');
   const wa=waLink(v.telefono,txt);
   openDlg(`<div class="dh"><h3>SCNV · ${esc(v.cliente)}</h3><button type="button" class="btn sm" onclick="closeDlg()">Cerrar</button></div>
   <div class="db"><p class="small muted">Actividad en CRM: «MANDAR WHATSAPP AL PROSPECTO PARA APLICAR DIÁLOGO DE UNA RAZÓN». Si no tiene WhatsApp, llamar.</p><div class="preview">${esc(txt)}</div></div>
@@ -1030,62 +1129,155 @@ function registrarScnv(id, medio){ const v=S.visitas.find(x=>x.id===id); if(!v) 
 /* =====================================================================
    Vista: Plantillas y guion
    ===================================================================== */
-function varsLead(l){
-  const c = l ? S.citas.filter(x=>x.leadId===l.id || (l.telefono && normTels(x.telefono)[0]===leadTels(l)[0])).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora))[0] : null;
-  return {cliente:l?.nombre||'', asesor:l?.asesor||S.config.remitente, unidad:l?.unidad||'', fecha_cita:c?fmtDL(c.fecha):'', hora_cita:c?.hora||''};
+function saludo(){ const h=new Date().getHours(); return h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'; }
+function primerNombre(n){ const w=String(n||'').trim().split(/\s+/)[0]||''; return /^(no|sin|n\/a)$/i.test(w)?'':cap(w); }
+function dinero(v){ const n=Number(String(v||'').replace(/[^\d.]/g,'')); return v && n ? '$'+n.toLocaleString('es-MX',{maximumFractionDigits:0}) : (v||''); }
+const COT = [['version','Versión'],['precio_lista','Precio de lista'],['precio_promo','Precio con promoción'],['enganche','Enganche'],['plazo','Plazo (meses)'],['mensualidad','Mensualidad']];
+const MANUALES = {opcion_1:'Opción de horario 1 (p. ej. hoy a las 5:15 pm)', opcion_2:'Opción de horario 2 (p. ej. mañana a las 10:45 am)', beneficio:'Ventaja a destacar (p. ej. tiene más espacio en la cajuela)', ciudad:'Ciudad del cliente'};
+const EVITAR = [/sigue interesad/i,/a[uú]n (piensa|est[aá] interesad)/i,/sigue pensando/i,/ya se decidi[oó]/i,/ya (lo )?pens[oó]/i];
+function citaDeLead(l){
+  if(!l) return null; const t=leadTels(l)[0];
+  return S.citas.filter(x=>x.leadId===l.id || (t && normTels(x.telefono)[0]===t)).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora))[0]||null;
 }
-function llenar(txt, v){
-  const all=Object.assign({agencia:S.config.agencia, remitente:S.config.remitente, puesto:S.config.puesto, telefono_agencia:S.config.telefono, direccion:S.config.direccion}, v||{});
-  return txt.replace(/\{(\w+)\}/g,(m,k)=> all[k]!=null && all[k]!=='' ? all[k] : (k==='cliente'?'':m)).replace(/Hola ,/g,'Hola,').replace(/^, /gm,'').replace(/\s+,/g,',');
+function varsLead(l){
+  const c=citaDeLead(l); const k=l?.cot||{};
+  const lista=Number(String(k.precio_lista||'').replace(/[^\d.]/g,'')), promo=Number(String(k.precio_promo||'').replace(/[^\d.]/g,''));
+  return {cliente:l?.nombre||'', asesor:l?.asesor||S.config.remitente, unidad:l?.unidad||'', fecha_cita:c?fmtDL(c.fecha):'', hora_cita:c?.hora||'',
+    version:k.version||'', precio_lista:dinero(k.precio_lista), precio_promo:dinero(k.precio_promo), ahorro: lista&&promo&&lista>promo ? dinero(lista-promo) : '',
+    enganche:dinero(k.enganche), plazo:k.plazo||'', mensualidad:dinero(k.mensualidad)};
+}
+/* Llena una plantilla. Devuelve el texto y las variables que faltan (quedan como {variable}). */
+function llenarT(txt, v){
+  const all=Object.assign({agencia:S.config.agencia, remitente:S.config.remitente, puesto:S.config.puesto, telefono_agencia:S.config.telefono, direccion:S.config.direccion, saludo:saludo()}, v||{});
+  if(all.nombre==null) all.nombre=primerNombre(all.cliente);
+  const faltan=new Set(); const opcionales=['nombre','cliente','version'];
+  let out=String(txt||'').replace(/\{(\w+)\}/g,(m,k)=>{ const val=all[k]; if(val!=null && val!=='') return val; if(opcionales.includes(k)) return ''; faltan.add(k); return m; });
+  out=out.replace(/ +([,.:;?!])/g,'$1').replace(/ {2,}/g,' ').replace(/\n /g,'\n');
+  return {texto:out, faltan:[...faltan]};
+}
+function llenar(txt, v){ return llenarT(txt, v).texto; }
+function revisarTexto(t, canal){
+  const avisos=[];
+  if(EVITAR.some(r=>r.test(t))) avisos.push('Evita preguntas como «¿sigue interesado?»: no ayudan al cliente. Pregunta algo con opciones («¿mañana o tarde?»).');
+  if(canal==='WhatsApp' && t.length>650) avisos.push(`Mensaje largo (${t.length} caracteres). En WhatsApp funcionan mejor los mensajes cortos.`);
+  if(canal==='WhatsApp' && !/\?/.test(t)) avisos.push('No hace ninguna pregunta: los clientes responden más cuando el mensaje pide algo concreto.');
+  return avisos;
+}
+/* Situación del lead y siguiente paso de su secuencia */
+function situacion(l){
+  if(!l) return null;
+  if(['Venta lograda','Post venta'].includes(l.estatus)) return {k:'vendido', base:l.vendido||l.fecha};
+  const c=citaDeLead(l);
+  if(c && c.estado==='No asistió') return {k:'citaperdida', base:c.fecha};
+  if(c && c.fecha>=today() && !['Cancelada','Cumplida'].includes(c.estado)) return {k:'cita', base:c.fecha};
+  if(INACTIVOS.includes(l.estatus)) return null;
+  if(l.contacto==='si') return {k:'enganchado', base:l.contactoFecha||l.fecha};
+  return {k:'nocontactado', base:l.fecha};
+}
+function secuenciaLead(l){
+  const s=situacion(l); if(!s||!s.base) return null;
+  const seq=SECUENCIAS[s.k]; const enviados=new Map((l.toques||[]).map(t=>[t.t,t.f]));
+  const pasos=seq.pasos.map(id=>{ const t=S.plantillas.find(p=>p.id===id); if(!t) return null; const dia=t.dia??0; return {t, dia, fecha:addDays(s.base,dia), enviado:enviados.get(id)||''}; }).filter(Boolean);
+  const sig=pasos.find(p=>!p.enviado);
+  return {k:s.k, label:seq.label, pasos, sig, toca: sig && sig.fecha<=today()};
+}
+function seguimientosHoy(){
+  const lim=addDays(today(),-40);
+  // Los leads importados del Excel entran a la secuencia solo cuando se les registra un mensaje desde la app
+  return S.leads.filter(l=>!l.importado || (l.toques||[]).length).map(l=>({l, q:secuenciaLead(l)})).filter(x=>x.q && x.q.toca && (x.l.fecha>=lim || x.q.k==='vendido' || x.q.k==='cita'))
+    .sort((a,b)=>b.q.sig.fecha.localeCompare(a.q.sig.fecha));
+}
+function registrarToque(leadId, tplId, canal){
+  const l=S.leads.find(x=>x.id===leadId); if(!l) return;
+  l.toques=l.toques||[]; l.toques.push({f:today(), h:nowHM(), t:tplId, c:canal});
+  if(l.contacto==='no'||l.contacto==='pendiente') l.plantilla=today();
+  save();
 }
 function vPlantillas(){
   const t=S.plantillas.find(p=>p.id===U.tplId)||S.plantillas[0];
   const cats=[...new Set(S.plantillas.map(p=>p.cat))];
-  const recientes=[...S.leads].sort((a,b)=>((b.fecha||'')+(b.hora||'')).localeCompare((a.fecha||'')+(a.hora||''))).slice(0,150);
+  const recientes=[...S.leads].sort((a,b)=>((b.fecha||'')+(b.hora||'')).localeCompare((a.fecha||'')+(a.hora||''))).slice(0,200);
+  if(U.tplLead && !recientes.some(l=>l.id===U.tplLead)){ const x=S.leads.find(l=>l.id===U.tplLead); if(x) recientes.unshift(x); }
   const lead=S.leads.find(l=>l.id===U.tplLead);
-  const txt=t?llenar(t.texto,varsLead(lead)):'';
-  const wa=lead?waLink(lead.telefono,txt.replace(/^Asunto:.*\n+/,'')):'';
+  const v=Object.assign(varsLead(lead), U.tplVars);
+  const r=t?llenarT(t.texto,v):{texto:'',faltan:[]};
+  const asunto=t&&t.canal==='Correo'?llenarT(t.asunto||'',v):{texto:'',faltan:[]};
+  const faltan=[...new Set([...r.faltan,...asunto.faltan])];
+  const avisos=t?revisarTexto(r.texto,t.canal):[];
+  const listo=!faltan.length;
+  const wa=lead&&t&&t.canal!=='Correo'?waLink(lead.telefono,r.texto):'';
+  const mail=t&&t.canal==='Correo'?`mailto:${encodeURIComponent(lead?.correo||'')}?subject=${encodeURIComponent(asunto.texto)}&body=${encodeURIComponent(r.texto)}`:'';
+  const q=secuenciaLead(lead);
+  const prevHTML=esc((t?.canal==='Correo'?'Asunto: '+asunto.texto+'\n\n':'')+r.texto).replace(/\{(\w+)\}/g,'<mark class="falta">$1</mark>');
+  const camposCot=lead&&t?COT.filter(([k])=>new RegExp('\\{('+k+(k==='precio_lista'||k==='precio_promo'?'|ahorro':'')+')\\}').test(t.texto)):[];
+  const camposMan=t?Object.keys(MANUALES).filter(k=>new RegExp('\\{'+k+'\\}').test(t.texto+(t.asunto||''))):[];
+  const diaTxt=d=>d==null?'Cuando aplique':d<0?`${-d} día antes`:d===0?'Día 0':'Día '+d;
   return `
-  <div class="head"><div><h2>Plantillas de seguimiento</h2><p class="muted">Mensajes listos para WhatsApp o correo. Variables: {cliente} {asesor} {unidad} {fecha_cita} {hora_cita} {agencia} {remitente} {puesto} {telefono_agencia} {direccion}</p></div>
+  <div class="head"><div><h2>Plantillas de seguimiento</h2><p class="muted">Elige un cliente: la app te dice en qué paso de su seguimiento va, llena sus datos y registra cada mensaje que envías.</p></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="nuevaPlantilla()">+ Nueva plantilla</button><button class="btn" onclick="restaurarPlantillas()">Restaurar</button></div></div>
+  <div class="card" style="margin-bottom:14px">
+    <label class="f">Cliente
+      <select id="tplLeadSel" onchange="U.tplLead=this.value; U.tplVars={}; const q=secuenciaLead(S.leads.find(l=>l.id===this.value)); if(q&&q.sig) U.tplId=q.sig.t.id; render()"><option value="">— Sin cliente (vista general) —</option>${recientes.map(l=>`<option value="${l.id}" ${l.id===U.tplLead?'selected':''}>${esc(fmtD(l.fecha)+' · '+(l.nombre||'Sin nombre')+' · '+l.telefono+' · '+(l.unidad||''))}</option>`).join('')}</select></label>
+    ${q?`<div style="margin-top:10px"><p class="small"><b>Seguimiento: ${esc(q.label)}</b> · ${q.sig?(q.toca?`<span class="tag warn">Toca hoy: ${esc(q.sig.t.titulo)}</span>`:`<span class="tag info">Siguiente: ${fmtD(q.sig.fecha)}</span>`):'<span class="tag good">Secuencia completa</span>'}</p>
+      <div class="seq">${q.pasos.map(p=>`<button type="button" class="${p.enviado?'done':p===q.sig?'next':''} ${p.t.id===t?.id?'on':''}" onclick="U.tplId='${p.t.id}'; render()"><span class="d">${p.enviado?'Enviado '+fmtD(p.enviado):fmtD(p.fecha)}</span>${esc(p.t.titulo)}</button>`).join('')}</div></div>`:''}
+    ${lead&&(lead.toques||[]).length?`<details style="margin-top:8px"><summary class="small">Historial de mensajes (${lead.toques.length})</summary><ul class="list small">${[...lead.toques].reverse().map(x=>`<li><span>${fmtD(x.f)} ${esc(x.h||'')} · ${esc((S.plantillas.find(p=>p.id===x.t)||{}).titulo||x.t)}</span><span class="tag">${esc(x.c)}</span></li>`).join('')}</ul></details>`:''}
+  </div>
   <div class="grid g2">
     <div class="card"><h3>Plantillas</h3>
       ${cats.map(c=>`<p class="small muted" style="margin-top:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">${esc(c)}</p>
-      <div class="subtabs">${S.plantillas.filter(p=>p.cat===c).map(p=>`<button class="${p.id===t?.id?'on':''}" onclick="U.tplId='${p.id}'; render()">${esc(p.titulo)}</button>`).join('')}</div>`).join('')}
+      <div class="subtabs">${S.plantillas.filter(p=>p.cat===c).map(p=>`<button class="${p.id===t?.id?'on':''}" onclick="U.tplId='${p.id}'; render()">${esc(p.titulo)}${p.dia!=null?` <span class="small" style="opacity:.7">· ${esc(diaTxt(p.dia))}</span>`:''}</button>`).join('')}</div>`).join('')}
     </div>
-    ${t?`<div class="card"><h3>${esc(t.titulo)} <span class="tag">${esc(t.canal)}</span></h3>
-      <label class="f">Cliente para llenar las variables
-        <select onchange="U.tplLead=this.value; render()"><option value="">— Sin cliente (vista general) —</option>${recientes.map(l=>`<option value="${l.id}" ${l.id===U.tplLead?'selected':''}>${esc((l.nombre||'Sin nombre')+' · '+l.telefono+' · '+(l.unidad||''))}</option>`).join('')}</select></label>
-      <div class="preview" style="margin-top:10px">${esc(txt)}</div>
+    ${t?`<div class="card"><h3>${esc(t.titulo)} <span class="tag">${esc(t.canal)}</span> <span class="tag">${esc(diaTxt(t.dia))}</span></h3>
+      ${t.objetivo?`<p class="small muted">${esc(t.objetivo)}</p>`:''}
+      ${camposCot.length||camposMan.length?`<div class="form" style="margin-top:10px">
+        ${camposCot.map(([k,lb])=>`<label class="f">${esc(lb)}<input value="${esc(lead.cot?.[k]||'')}" inputmode="${k==='version'?'text':'numeric'}" onchange="setCot('${lead.id}','${k}',this.value)"></label>`).join('')}
+        ${camposMan.map(k=>`<label class="f">${esc(MANUALES[k])}<input value="${esc(U.tplVars[k]||'')}" onchange="U.tplVars['${k}']=this.value.trim(); render()"></label>`).join('')}
+      </div>${camposCot.length?'<p class="small muted">La cotización se guarda con el cliente y se reutiliza en sus siguientes mensajes. El ahorro se calcula solo.</p>':''}`:''}
+      ${!lead && /\{(precio_|enganche|mensualidad|plazo|version)/.test(t.texto)?'<p class="small muted" style="margin-top:8px">Elige un cliente para capturar su cotización.</p>':''}
+      <div class="preview" style="margin-top:10px">${prevHTML}</div>
+      ${faltan.length?`<div class="note warn" style="margin-top:8px">Faltan datos: ${faltan.map(f=>`<b>${esc(f)}</b>`).join(', ')}. ${lead?'Llénalos arriba o en el lead.':'Elige un cliente.'}</div>`:''}
+      ${avisos.map(a=>`<div class="note" style="margin-top:8px">${esc(a)}</div>`).join('')}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-        <button class="btn" onclick="copyText(${esc(JSON.stringify(txt))}); marcaPlantilla()">Copiar</button>
-        ${wa?`<a class="btn primary" target="_blank" rel="noopener" href="${esc(wa)}" onclick="marcaPlantilla()">Abrir WhatsApp</a>`:''}
+        <button class="btn" ${listo?'':'disabled'} onclick="copyText(${esc(JSON.stringify((t.canal==='Correo'?'Asunto: '+asunto.texto+'\n\n':'')+r.texto))}); ${lead?`registrarToque('${lead.id}','${t.id}','${esc(t.canal)} (copiado)'); render()`:''}">Copiar</button>
+        ${wa?`<a class="btn primary" ${listo?'':'aria-disabled="true" style="pointer-events:none;opacity:.5"'} target="_blank" rel="noopener" href="${esc(wa)}" onclick="registrarToque('${lead.id}','${t.id}','WhatsApp'); setTimeout(render,50)">Abrir WhatsApp</a>`:''}
+        ${mail&&lead?`<a class="btn primary" ${listo?'':'aria-disabled="true" style="pointer-events:none;opacity:.5"'} href="${esc(mail)}" onclick="registrarToque('${lead.id}','${t.id}','Correo'); setTimeout(render,50)">Abrir en correo</a>`:''}
+        ${lead?`<button class="btn" onclick="registrarToque('${lead.id}','${t.id}','Llamada'); render()">Registrar como llamada</button>`:''}
       </div>
+      ${mail&&lead&&!lead.correo?'<p class="small muted" style="margin-top:6px">Este cliente no tiene correo registrado: agrégalo en el lead.</p>':''}
       <details style="margin-top:12px"><summary class="small">Editar plantilla</summary>
         <form class="form" style="margin-top:8px" onsubmit="event.preventDefault(); guardarPlantilla('${t.id}', this)">
           <label class="f">Título<input name="titulo" value="${esc(t.titulo)}"></label>
           <label class="f">Categoría<input name="cat" value="${esc(t.cat)}"></label>
           <label class="f">Canal${sel('canal',['WhatsApp','Correo','SMS','Llamada'],t.canal)}</label>
-          <label class="f full">Texto<textarea name="texto" style="min-height:160px">${esc(t.texto)}</textarea></label>
+          <label class="f">Día de la secuencia<input name="dia" type="number" value="${t.dia??''}" placeholder="Vacío = cuando aplique"></label>
+          <label class="f full">Cuándo y para qué<input name="objetivo" value="${esc(t.objetivo||'')}"></label>
+          ${t.canal==='Correo'?`<label class="f full">Asunto<input name="asunto" value="${esc(t.asunto||'')}"></label>`:''}
+          <label class="f full">Texto<textarea name="texto" style="min-height:170px">${esc(t.texto)}</textarea></label>
+          <p class="small muted full">Variables: {saludo} {nombre} {cliente} {asesor} {unidad} {version} {precio_lista} {precio_promo} {ahorro} {enganche} {plazo} {mensualidad} {fecha_cita} {hora_cita} {opcion_1} {opcion_2} {beneficio} {ciudad} {agencia} {remitente} {puesto} {telefono_agencia} {direccion}</p>
           <div class="full" style="display:flex;gap:8px"><button class="btn primary">Guardar</button><button type="button" class="btn danger" onclick="eliminarPlantilla('${t.id}')">Eliminar</button></div>
         </form></details>
-      <p class="small muted" style="margin-top:10px">Revisa las plantillas al menos una vez al año para ajustarlas al mercado (mejores prácticas CRM). Pregunta algo útil («¿mañana o tarde?»), nunca «¿sigue interesado?».</p>
+      <p class="small muted" style="margin-top:10px">Revisa las plantillas al menos una vez al año para ajustarlas al mercado (mejores prácticas CRM).</p>
     </div>`:''}
   </div>
   ${guionHTML()}`;
 }
-async function restaurarPlantillas(){ if(!await ask({title:'Restaurar plantillas', msg:'Vuelven las plantillas predeterminadas y se pierden tus cambios.', ok:'Restaurar', danger:true})) return; S.plantillas=defaultTemplates(); U.tplId='t-nc1'; save(); render(); }
+function setCot(id,k,v){ const l=S.leads.find(x=>x.id===id); if(!l) return; l.cot=l.cot||{}; l.cot[k]=v.trim(); save(); render(); }
+async function restaurarPlantillas(){ if(!await ask({title:'Restaurar plantillas', msg:'Vuelven las plantillas predeterminadas y se pierden tus cambios.', ok:'Restaurar', danger:true})) return; S.plantillas=defaultTemplates(); S.tplVer=TPL_VER; U.tplId='t-nc1'; save(); render(); }
 async function eliminarPlantilla(id){ if(!await ask({title:'Eliminar plantilla', msg:'¿Eliminar esta plantilla?', ok:'Eliminar', danger:true})) return; S.plantillas=S.plantillas.filter(p=>p.id!==id); U.tplId=S.plantillas[0]?.id; save(); render(); }
-function marcaPlantilla(){ const l=S.leads.find(x=>x.id===U.tplLead); if(l && (l.contacto==='no'||l.contacto==='pendiente')){ l.plantilla=today(); save(); } }
-function guardarPlantilla(id,f){ const t=S.plantillas.find(p=>p.id===id); Object.assign(t,{titulo:f.elements.titulo.value.trim(),cat:f.elements.cat.value.trim()||'General',canal:f.elements.canal.value,texto:f.elements.texto.value}); save(); render(); toast('Plantilla guardada'); }
-function nuevaPlantilla(){ const t={id:uid(),cat:'General',canal:'WhatsApp',titulo:'Nueva plantilla',texto:'Hola {cliente}, soy {asesor} de {agencia}…'}; S.plantillas.push(t); U.tplId=t.id; save(); render(); }
-function usarPlantilla(leadId){ U.tplLead=leadId; const l=S.leads.find(x=>x.id===leadId); U.tplId = l && l.contacto==='no' ? 't-nc1' : (U.tplId||'t-nc1'); closeDlg(); location.hash='#plantillas'; render(); }
+function guardarPlantilla(id,f){
+  const t=S.plantillas.find(p=>p.id===id); const d=f.elements.dia.value.trim();
+  Object.assign(t,{titulo:f.elements.titulo.value.trim(),cat:f.elements.cat.value.trim()||'General',canal:f.elements.canal.value,dia:d===''?null:Number(d),objetivo:f.elements.objetivo.value.trim(),texto:f.elements.texto.value});
+  if(f.elements.asunto) t.asunto=f.elements.asunto.value;
+  save(); render(); toast('Plantilla guardada');
+}
+function nuevaPlantilla(){ const t={id:uid(),cat:'Mis plantillas',canal:'WhatsApp',dia:null,titulo:'Nueva plantilla',objetivo:'',texto:'{saludo} {nombre}, le saluda {asesor} de {agencia}…'}; S.plantillas.push(t); U.tplId=t.id; save(); render(); }
+function usarPlantilla(leadId){ U.tplLead=leadId; U.tplVars={}; const q=secuenciaLead(S.leads.find(x=>x.id===leadId)); U.tplId = q&&q.sig ? q.sig.t.id : (U.tplId||'t-nc1'); closeDlg(); location.hash='#plantillas'; render(); }
 function tplCita(citaId, tplId){
-  const c=S.citas.find(x=>x.id===citaId); if(!c) return; const t=S.plantillas.find(p=>p.id===tplId);
-  const txt=llenar(t.texto,{cliente:c.cliente,asesor:c.asesor,unidad:c.unidad,fecha_cita:fmtDL(c.fecha),hora_cita:c.hora});
-  const wa=waLink(c.telefono,txt);
-  openDlg(`<div class="dh"><h3>${esc(t.titulo)} · ${esc(c.cliente)}</h3><button class="btn sm" onclick="closeDlg()">Cerrar</button></div><div class="db"><div class="preview">${esc(txt)}</div></div>
-  <div class="df"><button class="btn" onclick="copyText(${esc(JSON.stringify(txt))})">Copiar</button>${wa?`<a class="btn" target="_blank" rel="noopener" href="${esc(wa)}">Abrir WhatsApp</a>`:''}<button class="btn primary" onclick="setCita('${c.id}','estado','Confirmada'); closeDlg()">Marcar confirmada</button></div>`);
+  const c=S.citas.find(x=>x.id===citaId); if(!c) return; const t=S.plantillas.find(p=>p.id===tplId)||S.plantillas[0];
+  const r=llenarT(t.texto,{cliente:c.cliente,asesor:c.asesor,unidad:c.unidad,fecha_cita:fmtDL(c.fecha),hora_cita:c.hora});
+  const wa=waLink(c.telefono,r.texto);
+  openDlg(`<div class="dh"><h3>${esc(t.titulo)} · ${esc(c.cliente)}</h3><button class="btn sm" onclick="closeDlg()">Cerrar</button></div><div class="db"><div class="preview">${esc(r.texto).replace(/\{(\w+)\}/g,'<mark class="falta">$1</mark>')}</div>${r.faltan.length?`<div class="note warn" style="margin-top:8px">Faltan: ${esc(r.faltan.join(', '))}${r.faltan.includes('direccion')?' (configura la dirección en Ajustes)':''}</div>`:''}</div>
+  <div class="df"><button class="btn" onclick="copyText(${esc(JSON.stringify(r.texto))}); ${c.leadId?`registrarToque('${c.leadId}','${t.id}','WhatsApp (copiado)')`:''}">Copiar</button>${wa?`<a class="btn" target="_blank" rel="noopener" href="${esc(wa)}" onclick="${c.leadId?`registrarToque('${c.leadId}','${t.id}','WhatsApp')`:''}">Abrir WhatsApp</a>`:''}<button class="btn primary" onclick="setCita('${c.id}','estado','Confirmada'); closeDlg()">Marcar confirmada</button></div>`);
 }
 
 /* ---------- Guion telefónico interactivo (EOD4.1-GTI) ---------- */
