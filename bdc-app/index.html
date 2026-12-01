@@ -76,6 +76,10 @@ nav.tabs .grp{font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transfor
   nav.tabs a svg{width:16px;height:16px}
 }
 main{max-width:1240px;width:100%;margin:0 auto;padding-block:24px 64px;min-width:0}
+.mainwrap{min-width:0}
+.avisowrap{max-width:1240px;margin:0 auto}
+.avisowrap #aviso{margin-top:18px}
+@media (min-width:960px){ .avisowrap{padding-left:32px!important;padding-right:32px!important} }
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .head h2{font-size:1.45rem;letter-spacing:-.01em}
 .head p.muted{max-width:70ch}
@@ -219,7 +223,10 @@ dialog .df{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;borde
     <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
     <div class="sync" id="sync" role="status"></div>
   </header>
-  <main id="view" class="gut"></main>
+  <div class="mainwrap">
+    <div class="gut avisowrap"><div id="aviso" class="note bad" role="alert" hidden></div></div>
+    <main id="view" class="gut"></main>
+  </div>
 </div>
 <div id="report"></div>
 <dialog id="dlg"></dialog>
@@ -411,6 +418,7 @@ function migrate(s){
   s.visitas = s.visitas || [];
   if(!s.plantillas){ s.plantillas = defaultTemplates(); s.tplVer = TPL_VER; }
   migrarPlantillas(s);
+  s.borrados = s.borrados || {};
   s.rol = s.rol || {};
   if(!s.rol['2026-12']) s.rol['2026-12'] = rolDesdeCodigo('2026-12', ROL_2026_12);
   s.checks = s.checks || {};
@@ -429,8 +437,19 @@ let S = load();
 /* Almacenamiento: en la página publicada se guarda en el espacio privado de la usuaria
    (capacidad db, ruta data/users/<id>/), que nadie más ve. Abierta como archivo local,
    se guarda solo en este navegador. localStorage queda como copia rápida en ambos casos. */
-const STORE = { mode:'local', db:null, uid:null, last:new Map(), ready:false, dirty:false, timer:null, busy:false, again:false, err:'' };
+const STORE = { mode:'local', db:null, uid:null, user:null, last:new Map(), ready:false, dirty:false, timer:null, busy:false, again:false, err:'', motivo:'', puedeEscribir:null, ultimaSync:0 };
+/* Cada registro (lead, cita, visita) lleva _m = momento de su último cambio, para unir datos de varios dispositivos
+   sin perder lo más reciente. Los borrados se recuerdan en S.borrados para que otro dispositivo no los reviva. */
+const REC=['leads','citas','visitas'];
+const HUELLAS=new Map();
+function indexar(){ HUELLAS.clear(); for(const k of REC) for(const r of S[k]){ const {_m,...x}=r; HUELLAS.set(k+':'+r.id, JSON.stringify(x)); } }
+function sellar(){
+  const ahora=Date.now();
+  for(const k of REC) for(const r of S[k]){ const {_m,...x}=r; const h=JSON.stringify(x), key=k+':'+r.id; if(HUELLAS.get(key)!==h){ r._m=ahora; HUELLAS.set(key,h); } }
+}
+function tumba(k,id){ S.borrados=S.borrados||{}; S.borrados[k]=S.borrados[k]||{}; S.borrados[k][id]=Date.now(); }
 function save(){
+  sellar();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
   if(!STORE.ready) STORE.dirty = true;
   scheduleFlush(); updateSync();
@@ -446,6 +465,34 @@ function docsFromState(){
   chunked(m,'leads',leads); chunked(m,'citas',citas); chunked(m,'visitas',visitas);
   return m;
 }
+/* Une dos estados: registros por id (gana el cambio más reciente), borrados de ambos, y la configuración de la cuenta con lo nuevo del dispositivo */
+function unir(cuenta, local){
+  const out = migrate(JSON.parse(JSON.stringify(cuenta)));
+  const borr = {};
+  for(const k of REC){ borr[k]=Object.assign({}, (cuenta.borrados||{})[k], (local.borrados||{})[k]); }
+  out.borrados = borr;
+  for(const k of REC){
+    const m=new Map();
+    for(const r of cuenta[k]||[]) m.set(r.id,r);
+    for(const r of local[k]||[]){ const a=m.get(r.id); if(!a || (r._m||0)>(a._m||0)) m.set(r.id,r); }
+    out[k]=[...m.values()].filter(r=>!(borr[k]&&borr[k][r.id] && borr[k][r.id]>=(r._m||0)));
+  }
+  const porClave=(a,b,key)=>{ const m=new Map((a||[]).map(x=>[x[key],x])); for(const x of b||[]) if(!m.has(x[key])) m.set(x[key],x); return [...m.values()]; };
+  out.asesores = porClave(cuenta.asesores, local.asesores, 'nombre');
+  out.plantillas = porClave(cuenta.plantillas, local.plantillas, 'id');
+  for(const k of ['checks','equipo','estandar','conversion','rol']){
+    const a=cuenta[k]||{}, b=local[k]||{}; const r=Object.assign({}, b, a);
+    if(k==='checks'||k==='equipo') for(const p of Object.keys(b)) if(a[p] && typeof a[p]==='object') r[p]=Object.assign({}, b[p], a[p]);
+    out[k]=r;
+  }
+  return out;
+}
+function estadoDeDocs(docs){
+  const parts={core:{}, leads:[], citas:[], visitas:[]};
+  for(const d of docs){ const b=d.data()||{}; if(d.id==='core') parts.core=b.core||{}; else for(const k of REC) if(d.id.startsWith(k+'-')) parts[k].push(...(b.items||[])); }
+  return migrate(Object.assign({}, parts.core, {leads:parts.leads, citas:parts.citas, visitas:parts.visitas}));
+}
+function tieneDatos(x){ return !!(x.leads.length || x.citas.length || x.visitas.length || x.asesores.length); }
 function scheduleFlush(){ if(STORE.mode!=='db' || !STORE.ready) return; clearTimeout(STORE.timer); STORE.timer=setTimeout(flush,700); }
 async function withRetry(fn){ try { return await fn(); } catch(e){ if(e && e.code==='unavailable'){ await new Promise(r=>setTimeout(r,800+Math.random()*800)); return fn(); } throw e; } }
 async function flush(){
@@ -457,21 +504,58 @@ async function flush(){
     const docs = docsFromState();
     for(const [id,body] of docs){ const j=JSON.stringify(body); if(STORE.last.get(id)!==j){ await withRetry(()=>col.doc(id).set(JSON.parse(j))); STORE.last.set(id,j); } }
     for(const id of [...STORE.last.keys()]) if(!docs.has(id)){ await withRetry(()=>col.doc(id).delete()); STORE.last.delete(id); }
-    STORE.err='';
+    STORE.err=''; STORE.ultimaSync=Date.now();
   }catch(e){ STORE.err = (e && e.code) || 'error'; }
-  STORE.busy=false; updateSync();
+  STORE.busy=false; updateSync(); avisoGuardado();
   if(STORE.again) flush();
+}
+/* Trae lo que hay en la cuenta (otro dispositivo pudo haber cambiado algo) y lo une con lo de este dispositivo */
+async function sincronizar(){
+  if(STORE.mode!=='db' || !STORE.ready || STORE.busy) return;
+  try{
+    const snap = await withRetry(()=>STORE.db.collection('data/users/'+STORE.uid).get());
+    const cuenta = estadoDeDocs(snap.docs);
+    STORE.last = new Map(snap.docs.map(d=>[d.id, JSON.stringify(d.data()||{})]));
+    S = snap.empty ? S : unir(cuenta, S);
+    indexar();
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+    if(!$('#dlg').open && !$('#ask').open) render();
+    await flush();
+  }catch(e){ STORE.err=(e&&e.code)||'error'; updateSync(); avisoGuardado(); }
+}
+function textoSync(){
+  if(STORE.mode!=='db'){
+    if(STORE.ready===false && window.claude) return {cls:'', txt:'Conectando…'};
+    return {cls:'err', txt:'Solo en este dispositivo'};
+  }
+  if(!STORE.ready) return {cls:'', txt:'Cargando tus datos…'};
+  if(STORE.err) return {cls:'err', txt: STORE.err==='quota_exceeded' ? 'Espacio lleno' : 'No se guardó en tu cuenta'};
+  if(STORE.busy) return {cls:'', txt:'Guardando…'};
+  return {cls:'ok', txt:'Guardado en tu cuenta'};
 }
 function updateSync(){
   const el = document.getElementById('sync'); if(!el) return;
-  let cls='', txt='';
-  if(STORE.mode!=='db'){ cls=''; txt = window.claude ? 'Conectando…' : 'Guardado solo en este navegador'; if(STORE.ready===null) txt='Guardado solo en este navegador'; }
-  else if(!STORE.ready){ txt='Cargando tus datos…'; }
-  else if(STORE.err){ cls='err'; txt = STORE.err==='quota_exceeded' ? 'Espacio lleno: descarga un respaldo' : 'No se pudo guardar'; }
-  else if(STORE.busy){ txt='Guardando…'; }
-  else { cls='ok'; txt='Guardado en tu cuenta'; }
-  el.className='sync '+cls;
-  el.innerHTML = `<span class="led"></span><span>${esc(txt)}</span>${STORE.err?'<button type="button" onclick="flush()">Reintentar</button>':''}`;
+  const t=textoSync();
+  el.className='sync '+t.cls;
+  el.innerHTML = `<span class="led"></span><span>${esc(t.txt)}</span>${STORE.err&&STORE.mode==='db'?'<button type="button" onclick="flush()">Reintentar</button>':''}`;
+}
+/* Aviso visible cuando lo que se captura NO llega a la cuenta (y por lo tanto no se verá en otros dispositivos) */
+function motivoNoGuarda(){
+  if(!(window.claude && window.claude.use)) return null; // archivo abierto localmente: es lo esperado
+  if(STORE.mode==='db' && STORE.ready && !STORE.err) return null;
+  if(STORE.mode==='db' && !STORE.ready) return null;
+  if(STORE.ready===false) return null;
+  if(STORE.motivo==='sin-sesion') return 'No has iniciado sesión en claude.ai en este dispositivo (o lo abriste desde un enlace público sin sesión). Inicia sesión con tu cuenta y vuelve a abrir la app.';
+  if(STORE.err==='quota_exceeded') return 'El espacio de la cuenta para esta app está lleno. Descarga un respaldo en Ajustes y avisa a quien administra la app.';
+  if(STORE.err && STORE.puedeEscribir===false) return 'Tu acceso a esta app es de solo lectura, por eso no se guarda en tu cuenta. Pide al dueño que te invite por correo como «Editor» desde el menú Compartir y vuelve a abrir la app.';
+  if(STORE.err) return `No se pudo guardar en tu cuenta (${STORE.err}). Lo más común es no tener acceso de «Editor»: pide al dueño que te invite por correo como Editor desde Compartir. Mientras tanto se guarda solo en este dispositivo.`;
+  return 'No se pudo conectar con tu cuenta. Lo que captures se queda solo en este dispositivo.';
+}
+function avisoGuardado(){
+  const el=document.getElementById('aviso'); if(!el) return;
+  const m=motivoNoGuarda();
+  el.hidden=!m;
+  if(m) el.innerHTML=`<b>Tus datos no se están guardando en tu cuenta.</b> Por eso no los verás en otros dispositivos. ${esc(m)} <span style="white-space:nowrap">Lo capturado aquí no se pierde: se sube solo en cuanto se pueda guardar.</span>`;
 }
 async function initStore(){
   if(!(window.claude && window.claude.use)){ STORE.ready=null; updateSync(); return; }
@@ -479,26 +563,21 @@ async function initStore(){
   try{
     const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
     const uid = user ? await user.id() : null;
-    if(!db || !uid){ STORE.ready=null; updateSync(); return; }
-    STORE.db=db; STORE.uid=uid; STORE.mode='db'; updateSync();
+    if(user){ try{ STORE.puedeEscribir = await user.can('data.write'); }catch(e){} }
+    if(!db || !uid){ STORE.ready=null; STORE.motivo='sin-sesion'; updateSync(); avisoGuardado(); return; }
+    STORE.db=db; STORE.uid=uid; STORE.user=user; STORE.mode='db'; updateSync();
     const snap = await withRetry(()=>db.collection('data/users/'+uid).get());
-    const parts = {core:null, leads:[], citas:[], visitas:[]};
-    for(const d of snap.docs){
-      const b = d.data() || {}; STORE.last.set(d.id, JSON.stringify(b));
-      if(d.id==='core') parts.core=b.core||{};
-      else for(const k of ['leads','citas','visitas']) if(d.id.startsWith(k+'-')) parts[k].push(...(b.items||[]));
-    }
-    if(!snap.empty && !STORE.dirty){
-      S = migrate(Object.assign({}, parts.core, {leads:parts.leads, citas:parts.citas, visitas:parts.visitas}));
-      try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
-    }
+    STORE.last = new Map(snap.docs.map(d=>[d.id, JSON.stringify(d.data()||{})]));
+    if(!snap.empty){ S = unir(estadoDeDocs(snap.docs), S); }
+    indexar();
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
     STORE.ready = true;
-    const tieneLocal = S.leads.length || S.citas.length || S.visitas.length || S.asesores.length;
-    if(STORE.dirty || (snap.empty && tieneLocal)) await flush();
+    await flush();   // sube lo que este dispositivo tenía y la cuenta no
     render();
-  }catch(e){ STORE.mode='local'; STORE.ready=null; STORE.err=''; toast('No se pudo conectar con tu cuenta; se guarda en este navegador.'); }
-  updateSync();
+  }catch(e){ STORE.mode='local'; STORE.ready=null; STORE.err=(e&&e.code)||'error'; }
+  updateSync(); avisoGuardado();
 }
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && Date.now()-STORE.ultimaSync>20000) sincronizar(); });
 
 /* Diálogos dentro de la página (el visor de artefactos no muestra alert/confirm/prompt) */
 function ask({title, msg='', ok='Aceptar', cancel='Cancelar', danger=false, input=null}){
@@ -887,7 +966,7 @@ function guardarLead(id){
   if(['Venta lograda','Post venta'].includes(l.estatus) && !l.vendido) l.vendido=today();
   save(); closeDlg(); render(); toast('Lead guardado');
 }
-async function borrarLead(id){ if(!await ask({title:'Eliminar lead', msg:'Se borra este registro de la app. ¿Continuar?', ok:'Eliminar', danger:true})) return; S.leads=S.leads.filter(l=>l.id!==id); save(); closeDlg(); render(); }
+async function borrarLead(id){ if(!await ask({title:'Eliminar lead', msg:'Se borra este registro de la app. ¿Continuar?', ok:'Eliminar', danger:true})) return; tumba('leads',id); S.leads=S.leads.filter(l=>l.id!==id); save(); closeDlg(); render(); }
 
 /* ---------- Importar / exportar Excel ---------- */
 function importarExcel(file){
@@ -1120,7 +1199,7 @@ function guardarCita(id){
   if(c.fecha===today() && !id) toast('Cita para hoy: envía la actualización del listado'); else toast('Cita guardada');
 }
 function setCita(id,k,v){ const c=S.citas.find(x=>x.id===id); if(!c) return; c[k]=v; if(k==='estado'&&v==='Confirmada'&&!c.confirmadaPor) c.confirmadaPor=S.config.remitente; save(); render(); }
-async function borrarCita(id){ if(!await ask({title:'Eliminar cita', msg:'¿Eliminar esta cita?', ok:'Eliminar', danger:true})) return; S.citas=S.citas.filter(c=>c.id!==id); save(); closeDlg(); render(); }
+async function borrarCita(id){ if(!await ask({title:'Eliminar cita', msg:'¿Eliminar esta cita?', ok:'Eliminar', danger:true})) return; tumba('citas',id); S.citas=S.citas.filter(c=>c.id!==id); save(); closeDlg(); render(); }
 function citaDesdeLead(id){ const l=S.leads.find(x=>x.id===id); closeDlg(); editCita(null,{cliente:l.nombre,telefono:l.telefono,unidad:l.unidad,asesor:l.asesor,leadId:l.id}); }
 function listadoTexto(fecha, actualizacion){
   const cs=S.citas.filter(c=>c.fecha===fecha && !['Cancelada','Reprogramada'].includes(c.estado)).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
@@ -1205,7 +1284,7 @@ function guardarVisita(id){
   save(); closeDlg(); render(); toast('Visita guardada');
 }
 function setVisita(id,k,val){ const v=S.visitas.find(x=>x.id===id); if(v){ v[k]=val; save(); } }
-async function borrarVisita(id){ if(!await ask({title:'Eliminar visita', msg:'¿Eliminar esta visita no vendida?', ok:'Eliminar', danger:true})) return; S.visitas=S.visitas.filter(v=>v.id!==id); save(); closeDlg(); render(); }
+async function borrarVisita(id){ if(!await ask({title:'Eliminar visita', msg:'¿Eliminar esta visita no vendida?', ok:'Eliminar', danger:true})) return; tumba('visitas',id); S.visitas=S.visitas.filter(v=>v.id!==id); save(); closeDlg(); render(); }
 function scnv(id){
   const v=S.visitas.find(x=>x.id===id); if(!v) return;
   const t=S.plantillas.find(p=>p.id==='t-scnv')||S.plantillas[0];
@@ -1949,7 +2028,8 @@ function vAjustes(){
     <div class="full"><button class="btn primary">Guardar</button></div>
   </form></div>
   <div class="card"><h3>Respaldo</h3>
-  <p class="small">${STORE.mode==='db'?'La información se guarda en tu cuenta, en un espacio privado que solo tú ves.':'La información se guarda <b>solo en este navegador</b>.'} Descarga un respaldo cada semana y guárdalo en la carpeta compartida.</p>
+  <p class="small">${STORE.mode==='db'&&!STORE.err?'La información se guarda en tu cuenta, en un espacio privado que solo tú ves, y se ve igual en tu computadora y tu celular (con la misma cuenta).':'La información se guarda <b>solo en este dispositivo</b>.'} Descarga un respaldo cada semana y guárdalo en la carpeta compartida.</p>
+  ${STORE.mode==='db'?'<button class="btn" onclick="sincronizar().then(()=>toast(\'Datos actualizados con tu cuenta\'))">Actualizar con mi cuenta ahora</button>':''}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
     <button class="btn primary" onclick="respaldo()">Descargar respaldo</button>
     <label class="btn" for="fileJson">Restaurar respaldo</label><input id="fileJson" type="file" accept=".json" hidden onchange="restaurar(this.files[0]); this.value=''">
@@ -1957,16 +2037,17 @@ function vAjustes(){
   </div>
   <p class="small muted" style="margin-top:10px">${S.leads.length} leads · ${S.citas.length} citas · ${S.visitas.length} visitas · ${S.asesores.length} asesores</p></div></div>`;
 }
-async function borrarTodo(){ if(!await ask({title:'Borrar toda la información', msg:'Se borran leads, citas, visitas, equipo y checklists. Descarga un respaldo antes. ¿Continuar?', ok:'Borrar todo', danger:true})) return; S=migrate({}); save(); render(); toast('Información borrada'); }
+async function borrarTodo(){ if(!await ask({title:'Borrar toda la información', msg:'Se borran leads, citas, visitas, equipo y checklists. Descarga un respaldo antes. ¿Continuar?', ok:'Borrar todo', danger:true})) return; for(const k of REC) for(const r of S[k]) tumba(k,r.id); const b=S.borrados; S=migrate({}); S.borrados=b; save(); render(); toast('Información borrada'); }
 function guardarAjustes(f){ for(const k of ['agencia','remitente','puesto','telefono','direccion','correos','lada','lvIni','lvFin','sabIni','sabFin','domIni','domFin']) S.config[k]=f.elements[k].value.trim(); save(); render(); toast('Ajustes guardados'); }
 function respaldo(){ saveFile('respaldo-bdc-'+today()+'.json', new Blob([JSON.stringify(S,null,1)],{type:'application/json'})); }
 function restaurar(file){
   if(!file) return; const rd=new FileReader();
-  rd.onload=async e=>{ try{ const d=JSON.parse(e.target.result); if(!d||!Array.isArray(d.leads)) throw new Error('El archivo no es un respaldo de esta app.'); if(!await ask({title:'Restaurar respaldo', msg:`El respaldo tiene ${d.leads.length} leads y reemplaza la información actual. ¿Continuar?`, ok:'Restaurar', danger:true})) return; S=migrate(d); save(); render(); toast('Respaldo restaurado'); }catch(err){ avisar('No se pudo restaurar', err.message); } };
+  rd.onload=async e=>{ try{ const d=JSON.parse(e.target.result); if(!d||!Array.isArray(d.leads)) throw new Error('El archivo no es un respaldo de esta app.'); if(!await ask({title:'Restaurar respaldo', msg:`El respaldo tiene ${d.leads.length} leads y reemplaza la información actual. ¿Continuar?`, ok:'Restaurar', danger:true})) return; S=migrate(d); const ah=Date.now(); for(const k of REC) for(const r of S[k]) r._m=ah; S.borrados={}; indexar(); save(); render(); toast('Respaldo restaurado'); }catch(err){ avisar('No se pudo restaurar', err.message); } };
   rd.readAsText(file);
 }
 
 /* ===================================================================== */
+indexar();
 render();
 updateSync();
 initStore();

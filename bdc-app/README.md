@@ -31,6 +31,9 @@ Paleta blanco, rosa pastel (acciones y sección activa) y amarillo pastel (fondo
 ## Datos
 
 - En la página publicada se guardan en el espacio privado de cada usuaria (`data/users/<id>/`): nadie más los ve, ni el dueño del artefacto, y no se pierden al borrar el navegador. Los leads van en documentos por mes.
+- Varios dispositivos con la misma cuenta se sincronizan: al abrir la app o volver a ella se unen los datos de la cuenta y del dispositivo (gana el cambio más reciente de cada registro; los borrados no reviven).
+- Si el acceso no permite guardar en la cuenta (enlace público, solo lectura o sin sesión), la app muestra un aviso con el motivo y guarda en el dispositivo; en cuanto hay permiso, sube lo pendiente.
+- Para guardar en la cuenta, la persona debe estar invitada por correo como Editor.
 - Abierta como archivo local, se guardan solo en ese navegador (localStorage).
 - En ambos casos conviene descargar un respaldo semanal en **Ajustes**.
 - No subir a este repositorio archivos con datos de clientes (Excel de asignaciones, respaldos JSON).
