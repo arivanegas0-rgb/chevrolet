@@ -506,6 +506,28 @@ const HORARIOS_BASE={agencia:{m:['08:00','13:00'],t:['13:00','18:00'],dom:['11:0
 /* Rol de diciembre 2026 tomado de la hoja «ROL DE GUARDIAS DICIEMBRE 2026» (agencia mañana | agencia tarde | Walmart mañana | Walmart tarde | Multiplaza mañana | Multiplaza tarde) */
 const DIC26={personas:['BLANCA','HUMBERTO','SERGIO','NAYE','MARIO','ELIZA','MARCO','DIEGO','JOSE','JONATAN','YSABEL','FRANCISCO','JESSENIA'],cerrado:[25],medio:[24,31],
   dias:{1:'1,11,6|13,5,2|12|10|9|8',2:'3,4,9|10,12,8|5|7|2|6',3:'2,6,8|11,10,7|13|4|3|1',4:'12,7,13|4,1,6|8|11|10|5',5:'5,10,2|3,13|1|4|12|6',6:'11,1||12,2||7,13|',7:'13,3,4|12,1,5|7|2|11|9',8:'9,12,11|2,6,7|13|1|8|10',9:'10,1,7|8,4,9|3|11|6|2',10:'8,2,6|3,10,11|4|5|12|13',11:'1,7,5|13,12,4|6|2|9|3',12:'8,9,10|3,1|7|12|4|11',13:'3,4||9,5||6,8|',14:'11,4,5|2,7,6|1|10|8|9',15:'3,13,1|10,8,9|4|12|7|5',16:'12,6,7|5,11,12|8|3|13|2',17:'2,13,3|1,5,8|10|11|7|4',18:'9,11,10|2,4,7|5|6|1|12',19:'8,5,4|11,6|9|13|2|10',20:'10,13||2,11||12,7|',21:'12,2,1|3,9,13|11|8|6|5',22:'4,7,8|10,13,5|9|2|3|12',23:'3,13,9|2,6,12|1|7|10|11',24:'2,3,4||8||9|',26:'11,5,6|3,9|4|12|13|1',27:'1,4||6,5||8,3|',28:'10,12,2|8,11,4|1|3|7|9',29:'1,9,4|10,2,7|5|6|8|11',30:'5,6,8|2,11,12|4|13|9|2',31:'10,7,1||5||6|'}};
+/* Directorio de asesores (nombre completo y WhatsApp). «alias» son los nombres cortos que se usan en la hoja. */
+const DIRECTORIO=[
+  {n:'Jonatan Antua Dorantes Madera',tel:'9831058042',alias:['JONATAN','JONATHAN']},
+  {n:'Ysabel del Carmen León Rosado',tel:'9838672722',alias:['YSABEL','ISABEL']},
+  {n:'Yesenia Abril Gómez Alcocer',tel:'9831052708',alias:['YESENIA','JESSENIA','JESENIA','YESSENIA']},
+  {n:'Yemina Nayely Torres García',tel:'9838672690',alias:['NAYE','NAYELY','YEMINA']},
+  {n:'Blanca Eugenia Guitián Cano',tel:'9831020594',alias:['BLANCA']},
+  {n:'Diego Alberto Santos Negrón',tel:'9831681296',alias:['DIEGO']},
+  {n:'Eugenia Elizabeth Guzmán Ordaz',tel:'9831205393',alias:['ELIZA','ELIZABETH','EUGENIA']},
+  {n:'Citlali Aracely Iuit Bardales',tel:'9831845723',alias:['CITLALI','CITLALY']},
+  {n:'Humberto Rodríguez Ek',tel:'9831027810',alias:['HUMBERTO']},
+  {n:'José Antonio Sansores Alamilla',tel:'9831242988',alias:['JOSE','JOSÉ','JOSE ANTONIO']},
+  {n:'Mario Enrique Ucán Acosta',tel:'9837331949',alias:['MARIO']},
+  {n:'Marco Antonio Torres Estañol',tel:'9831205309',alias:['MARCO']},
+  {n:'Francisco Alvarado Llanes',tel:'9831268689',alias:['FRANCISCO','PANCHO']},
+  {n:'Sergio Dennis Gómez Sansores',tel:'9831303990',alias:['SERGIO']}
+];
+const sinAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+function delDirectorio(nombre){ const k=sinAc(nombre); if(!k) return null;
+  return DIRECTORIO.find(d=>d.alias.some(a=>sinAc(a)===k))||DIRECTORIO.find(d=>sinAc(d.n)===k)||null; }
+/* Completa una sola vez los WhatsApp vacíos de un mes con el directorio (no cambia nombres ni números de asesor). */
+function telsDirectorio(m){ if(m.telDir) return; for(const p of m.personas){ if(!p.tel){ const d=delDirectorio(p.nombre); if(d) p.tel=d.tel; } } m.telDir=1; }
 function mesDeCodigo(mes,R){
   const m={personas:R.personas.map(n=>({nombre:n,tel:''})),dias:{},cerrado:R.cerrado.map(d=>mes+'-'+pad(d)),medio:R.medio.map(d=>mes+'-'+pad(d)),vac:[],nota:'',_m:1};
   for(const [d,c] of Object.entries(R.dias)){
@@ -538,7 +560,7 @@ const KEY='rolguardias.v1';
 function migrate(s){
   s=s||{}; s.meses=s.meses||{}; s.config=Object.assign({agencia:'Chevrolet Caribe Motors',remitente:'Briceida',puesto:'Auxiliar de Gerencia de Ventas',horarios:JSON.parse(JSON.stringify(HORARIOS_BASE)),_m:0},s.config||{});
   if(!s.meses['2026-12']) s.meses['2026-12']=mesDeCodigo('2026-12',DIC26);
-  for(const m of Object.values(s.meses)){ m.vac=m.vac||[]; m.cerrado=m.cerrado||[]; m.medio=m.medio||[]; m.dias=m.dias||{}; m.personas=m.personas||[]; }
+  for(const m of Object.values(s.meses)){ m.vac=m.vac||[]; m.cerrado=m.cerrado||[]; m.medio=m.medio||[]; m.dias=m.dias||{}; m.personas=m.personas||[]; telsDirectorio(m); }
   return s;
 }
 let S=(()=>{try{const r=localStorage.getItem(KEY);if(r)return migrate(JSON.parse(r));}catch(e){}return migrate({});})();
@@ -910,9 +932,10 @@ function vPersonal(mes){
   <div class="grid g2">
     <div class="card"><h3>Asesores de ${mesLabel(mes)}</h3>
       <div class="scroll"><table class="t"><thead><tr><th>#</th><th>Nombre</th><th>WhatsApp (10 dígitos)</th><th></th></tr></thead><tbody>
-      ${m.personas.map((p,k)=>`<tr><td><b>${k+1}</b></td><td><input value="${esc(p.nombre)}" onchange="setPersona(${k},'nombre',this.value)" aria-label="Nombre ${k+1}"></td><td><input value="${esc(p.tel||'')}" inputmode="tel" onchange="setPersona(${k},'tel',this.value)" aria-label="WhatsApp ${k+1}"></td><td>${k===m.personas.length-1?`<button class="btn sm danger" onclick="quitarPersona()">Quitar</button>`:''}</td></tr>`).join('')}
+      ${m.personas.map((p,k)=>`<tr><td><b>${k+1}</b></td><td><input value="${esc(p.nombre)}" onchange="setPersona(${k},'nombre',this.value)" aria-label="Nombre ${k+1}">${(d=>d?`<div class="small muted" style="margin-top:2px">${esc(d.n)}</div>`:'')(delDirectorio(p.nombre))}</td><td><input value="${esc(p.tel||'')}" inputmode="tel" onchange="setPersona(${k},'tel',this.value)" aria-label="WhatsApp ${k+1}"></td><td>${k===m.personas.length-1?`<button class="btn sm danger" onclick="quitarPersona()">Quitar</button>`:''}</td></tr>`).join('')}
       </tbody></table></div>
       <form class="row" style="margin-top:10px" onsubmit="event.preventDefault(); agregarPersona(this.nombre.value); this.reset()"><input name="nombre" placeholder="Nombre del asesor" required><button class="btn primary">Agregar como #${m.personas.length+1}</button></form>
+      ${(()=>{ const fal=DIRECTORIO.filter(d=>!m.personas.some(p=>delDirectorio(p.nombre)===d)); return fal.length?`<form class="row" style="margin-top:8px" onsubmit="event.preventDefault(); agregarDelDirectorio(this.d.value)"><select name="d" aria-label="Asesor del directorio">${fal.map(d=>`<option value="${DIRECTORIO.indexOf(d)}">${esc(d.n)}</option>`).join('')}</select><button class="btn">Agregar del directorio como #${m.personas.length+1}</button></form>`:''; })()}
       <p class="small muted" style="margin-top:6px">Solo se puede quitar el último número, para no mover los números de los demás.</p>
     </div>
     <div class="card"><h3>Vacaciones de ${mesLabel(mes)}</h3>
@@ -936,7 +959,8 @@ function vPersonal(mes){
   </div>`;
 }
 function setPersona(k,c,v){ const m=S.meses[U.mes]; m.personas[k][c]=c==='nombre'?v.trim().toUpperCase():v.replace(/\D/g,''); save(U.mes); render(); }
-function agregarPersona(n){ const m=S.meses[U.mes]; n=String(n||'').trim().toUpperCase(); if(!n) return; m.personas.push({nombre:n,tel:''}); save(U.mes); render(); }
+function agregarDelDirectorio(i){ const d=DIRECTORIO[+i]; if(!d) return; const m=S.meses[U.mes]; m.personas.push({nombre:sinAc(d.alias[0]),tel:d.tel}); save(U.mes); render(); toast(`${cap(d.alias[0])} agregado como #${m.personas.length}`); }
+function agregarPersona(n){ { const d=delDirectorio(n); if(d){ const m=S.meses[U.mes]; m.personas.push({nombre:String(n).trim().toUpperCase(),tel:d.tel}); save(U.mes); render(); return; } } const m=S.meses[U.mes]; n=String(n||'').trim().toUpperCase(); if(!n) return; m.personas.push({nombre:n,tel:''}); save(U.mes); render(); }
 async function quitarPersona(){ const m=S.meses[U.mes]; const p=m.personas.length; const usado=asignaciones(U.mes).some(a=>a.p===p); if(!await ask('Quitar asesor',`Se quita a ${nom(m,p)} (#${p}) de ${mesLabel(U.mes)}.${usado?' Sus guardias de este mes se borran.':''}`,'Quitar')) return; for(const d of Object.values(m.dias)) for(const k of ['M','T','W','P']) d[k]=d[k].map(x=>x===p?null:x); m.vac=m.vac.filter(v=>v.p!==p); m.personas.pop(); save(U.mes); render(); }
 function agregarVac(f){ const m=S.meses[U.mes]; const v={p:+f.p.value,desde:f.desde.value,hasta:f.hasta.value}; if(v.hasta<v.desde){toast('La fecha final es antes de la inicial');return;} m.vac.push(v); save(U.mes); render(); }
 function quitarVac(i){ S.meses[U.mes].vac.splice(i,1); save(U.mes); render(); }

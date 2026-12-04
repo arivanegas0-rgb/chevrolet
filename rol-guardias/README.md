@@ -17,6 +17,7 @@ Página para que Briceida (auxiliar de la Gerencia de Ventas) arme y envíe cada
   - Zoom, guías de alineación, deshacer y rehacer, vista previa, restaurar diseño original y guardado automático.
   - Exportación: PDF alta calidad, PNG alta resolución y PDF para imprimir (300 ppp), con la misma composición de la vista previa. La pestaña Enviar usa el mismo diseño.
 - **Personal y horarios:** lista numerada por mes, teléfonos, vacaciones, horarios por sede y nota al pie.
+- **Directorio:** los 14 asesores con nombre completo y WhatsApp vienen en el código; los teléfonos vacíos se completan solos una vez por mes, y en Personal hay «Agregar del directorio» para quien no esté en la lista.
 - **Respaldo y archivos:** estado real del guardado, descargar y restaurar un respaldo (.json con guardias, diseños y plantillas), espacio usado por las imágenes y apariencia.
 - **Meses:** selector con flechas que incluye todo 2027; al elegir un mes que no existe se crea con los asesores del mes anterior (el 1 de enero queda cerrado).
 
