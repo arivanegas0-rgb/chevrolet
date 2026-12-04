@@ -5,7 +5,7 @@
 Página para que Briceida (auxiliar de la Gerencia de Ventas) arme y envíe cada mes el rol de guardias de los asesores. Es independiente de la app de BDC.
 
 - **Rol del mes:** la misma cuadrícula de la hoja (mañana, tarde, Walmart y Multiplaza por día); se escribe el número de cada asesor. Días cerrados y de medio día.
-- **Llenar vacíos automáticamente:** reparte de forma pareja (menos guardias primero, un turno por día, respeta vacaciones y máximo 6 días seguidos).
+- **Llenar vacíos:** reparte de forma pareja (menos guardias primero, un turno por día, respeta vacaciones y máximo 6 días seguidos).
 - **Revisión:** choques de horario, doble turno, guardias en vacaciones, más de 6 días seguidos, conteo por asesor y descansos.
 - **Enviar:** PDF e imagen con el formato de la hoja original, Excel, mensaje para el grupo y mensaje individual por asesor (WhatsApp si tiene número).
 - **Diseño y personalización:** editor visual con vista previa en tiempo real, separado de las guardias (solo cambia la presentación):
@@ -17,6 +17,11 @@ Página para que Briceida (auxiliar de la Gerencia de Ventas) arme y envíe cada
   - Zoom, guías de alineación, deshacer y rehacer, vista previa, restaurar diseño original y guardado automático.
   - Exportación: PDF alta calidad, PNG alta resolución y PDF para imprimir (300 ppp), con la misma composición de la vista previa. La pestaña Enviar usa el mismo diseño.
 - **Personal y horarios:** lista numerada por mes, teléfonos, vacaciones, horarios por sede y nota al pie.
+- **Respaldo y archivos:** estado real del guardado, descargar y restaurar un respaldo (.json con guardias, diseños y plantillas), espacio usado por las imágenes y apariencia.
+- **Meses:** selector con flechas que incluye todo 2027; al elegir un mes que no existe se crea con los asesores del mes anterior (el 1 de enero queda cerrado).
+
+### Interfaz (Liquid Glass)
+Paleta solo de azules y blanco (#B8E0FF, #D9EFFF, #EAF6FF, #0088FF, #0066D9, #003FAD, #10264D). Fondo líquido fijo en SVG/CSS, componentes de cristal (desenfoque 16–28 px), menú lateral plegable, encabezado con estado de guardado, campana (errores y avisos) e Imprimir/Exportar, cinco indicadores calculados de los datos reales, semanas en contenedores de cristal con el día de hoy en cápsula, filas con íconos (mañana, tarde, Walmart, Multiplaza) y panel de asesores plegable con búsqueda, orden, resaltado y distribución. Modo «Cristal ligero» con menos desenfoque; respeta movimiento y transparencia reducidos del sistema. La apariencia de la app es independiente del diseño del documento.
 
 Diciembre 2026 viene cargado de la hoja «ROL DE GUARDIAS DICIEMBRE 2026».
 
