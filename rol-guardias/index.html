@@ -1037,10 +1037,22 @@ function vEnviar(mes,R){
   </div>`;
 }
 function verMsg(p){ const t=mensajePersona(U.mes,p); const d=$('#dlg'); d.innerHTML=`<div class="dh2"><h3>Mensaje para ${esc(nom(S.meses[U.mes],p))}</h3><button class="btn sm" onclick="$('#dlg').close()">Cerrar</button></div><div class="db"><div class="msg" style="max-height:50vh">${esc(t)}</div></div><div class="df"><button class="btn primary" onclick="copyText(mensajePersona(U.mes,${p}))">Copiar</button></div>`; d.showModal(); }
-async function guardarArchivo(nombre,blob){
+/* Plan B cuando el visor no deja guardar: muestra la hoja como imagen para guardarla manteniéndola presionada. */
+function planB(nombre,motivo,vista){
+  const d=$('#dlg'); const img=vista?vista():'';
+  d.innerHTML=`<div class="dh2"><h3>No se pudo descargar «${esc(nombre)}»</h3><button class="btn sm" onclick="$('#dlg').close()">Cerrar</button></div>
+  <div class="db"><p class="small">${esc(motivo)}</p>
+  <ul class="small" style="margin:8px 0 10px 18px"><li>Abre la página en el navegador (Chrome, Safari o Edge) con tu cuenta de claude.ai, de preferencia en computadora.</li><li>Cuando aparezca el aviso de descarga, elige <b>Guardar</b> o <b>Permitir</b>.</li></ul>
+  ${img?`<p class="small"><b>Mientras tanto:</b> mantén presionada la imagen (o clic derecho) y elige «Guardar imagen» para compartirla por WhatsApp.</p><img src="${img}" alt="Hoja del rol" style="width:100%;border-radius:10px;border:1px solid rgba(0,102,217,.25);margin-top:8px">`:''}</div>`;
+  if(!d.open) d.showModal();
+}
+async function guardarArchivo(nombre,blob,vista){
   const dl=(window.claude&&window.claude.use)?await window.claude.use('downloads'):null;
-  if(dl){ try{ await dl.save({filename:nombre,data:blob}); toast('Listo: '+nombre); }catch(e){ if(e&&e.code!=='declined') toast(e&&e.code==='host_unavailable'?'Esta app no puede guardar archivos: ábrela en el navegador':'No se pudo guardar el archivo'); } return; }
-  if(window.claude&&window.claude.use){ toast('Las descargas no están disponibles aquí'); return; }
+  if(dl){ try{ await dl.save({filename:nombre,data:blob}); toast('Listo: '+nombre); }catch(e){ const c=e&&e.code;
+      if(c==='declined'){ toast('Descarga cancelada. Si no viste el aviso, vuelve a intentarlo y elige Guardar.'); return; }
+      if(c==='rate_limited'){ toast('Hay un aviso de descarga abierto; contéstalo o espera unos segundos.'); return; }
+      planB(nombre, c==='host_unavailable'?'La app de Claude en este teléfono no puede guardar archivos.':c==='too_large'?'El archivo es demasiado grande para este dispositivo.':'Este visor no permitió guardar el archivo'+(c?' ('+c+')':'')+'.', vista); } return; }
+  if(window.claude&&window.claude.use){ planB(nombre,'Las descargas no están disponibles en este visor. Puede pasar si la página se abrió desde la app del celular o sin permiso de Editor.',vista); return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 async function exportar(tipo){
@@ -1636,22 +1648,24 @@ async function rasterizar(pg,escala){
 async function exportarDiseno(tipo){
   const mes=U.mes; const d=disenoDe(mes); const {w:PW,h:PH}=dims(d);
   if(typeof html2canvas==='undefined'||!window.jspdf){ toast('Se necesita internet para generar el archivo'); return; }
-  toast('Generando…'); const r=$('#render'); r.innerHTML=paginaHTML(mes,false); const pg=r.firstElementChild;
+  toast('Generando…'); const r=$('#render'); r.innerHTML=paginaHTML(mes,false); let pg=r.firstElementChild;
   try{
     await cargarFuentes(d); await esperarImagenes(pg); layoutPagina(pg);
-    const scale=tipo==='png'?3:tipo==='imprimir'?300/96:2.5;
-    await rasterizar(pg,scale);
-    const c=await html2canvas(pg,{scale,useCORS:true,backgroundColor:colorOk(d.pagina.fondo)&&d.pagina.fondo!=='transparent'?d.pagina.fondo:'#ffffff',logging:false,width:PW,height:PH,windowWidth:Math.max(1400,PW+100)});
+    let scale=tipo==='png'?3:tipo==='imprimir'?300/96:2.5;
+    if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) scale=Math.min(scale,2);
+    const lienzo=async sc=>{ await rasterizar(pg,sc); return html2canvas(pg,{scale:sc,useCORS:true,backgroundColor:colorOk(d.pagina.fondo)&&d.pagina.fondo!=='transparent'?d.pagina.fondo:'#ffffff',logging:false,width:PW,height:PH,windowWidth:Math.max(1400,PW+100)}); };
+    let c; try{ c=await lienzo(scale); if(!c||!c.width) throw 0; }catch(e1){ console.warn('reintento con menor resolución',e1); r.innerHTML=paginaHTML(mes,false); pg=r.firstElementChild; await esperarImagenes(pg); layoutPagina(pg); c=await lienzo(1.5); }
+    const vista=()=>{ try{ return c.toDataURL('image/jpeg',0.9); }catch(e){ return ''; } };
     const base=`Rol de guardias ${mesLabel(mes)}`;
-    if(tipo==='png'){ const b=await new Promise(res=>c.toBlob(res,'image/png')); await guardarArchivo(base+'.png',b); return; }
+    if(tipo==='png'){ const b=await new Promise(res=>c.toBlob(res,'image/png')); await guardarArchivo(base+'.png',b,vista); return; }
     const {jsPDF}=window.jspdf; const t=TAMS[d.pagina.tam]||TAMS.carta; const hor=d.pagina.orient==='h';
     const pdf=new jsPDF({unit:'pt',format:t.pdf,orientation:hor?'landscape':'portrait',compress:true});
     const W=pdf.internal.pageSize.getWidth(), H=pdf.internal.pageSize.getHeight();
     if(tipo==='imprimir') pdf.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H,undefined,'FAST');
     else pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',0,0,W,H);
     pdf.setProperties({title:base,creator:S.config.agencia});
-    await guardarArchivo(base+(tipo==='imprimir'?' (impresión)':'')+'.pdf',pdf.output('blob'));
-  }catch(err){ console.error(err); toast('No se pudo generar el archivo'); }
+    await guardarArchivo(base+(tipo==='imprimir'?' (impresión)':'')+'.pdf',pdf.output('blob'),vista);
+  }catch(err){ console.error(err); toast('No se pudo generar el archivo: '+((err&&err.message)||'error')+'. Intenta de nuevo o usa una computadora.'); }
   finally{ r.innerHTML=''; }
 }
 
